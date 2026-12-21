@@ -375,6 +375,27 @@ ul.notes li::marker{color:var(--terra)}
     <h2>Gespeicherte Brennpläne</h2>
     <div id="library"></div>
    </div>
+
+   <div class="card no-print" id="backupCard">
+    <h2>Datensicherung</h2>
+    <div class="hint" style="margin:-4px 0 10px">Sichert alle gespeicherten Brennpläne, das Brandarchiv, gespeicherte Suchen, den aktuellen Plan, den laufenden Brand und die Ofen-Einstellungen in einer Datei. Der API-Schlüssel ist nicht enthalten.</div>
+    <div class="btns">
+      <button class="btn primary" id="b_save">Alles sichern</button>
+      <label class="btn" style="margin:0;color:var(--ink);font-size:inherit">Wiederherstellen<input type="file" id="b_file" accept=".json,application/json" class="hidden"></label>
+    </div>
+    <div class="hint" id="b_last"></div>
+    <div id="b_preview" class="hidden">
+      <h3>Sicherung wiederherstellen</h3>
+      <div id="b_info"></div>
+      <label class="chk"><input type="checkbox" id="b_state"><span>Auch aktuellen Plan, laufenden Brand und Einstellungen ersetzen</span></label>
+      <div class="hint" style="margin-top:0">Gespeicherte Pläne, Brände und Suchen werden ergänzt, nicht gelöscht. Gibt es zwei Stände desselben Brands, bleibt der neuere.</div>
+      <div class="btns">
+        <button class="btn primary" id="b_go">Jetzt wiederherstellen</button>
+        <button class="btn" id="b_cancel">Abbrechen</button>
+      </div>
+    </div>
+    <div id="b_msg"></div>
+   </div>
   </div>
  </div>
 </section>
@@ -2179,6 +2200,188 @@ $('#a_web').addEventListener('change', e => { aiCfg.web = e.target.checked; stor
 $('#a_forget').addEventListener('click', () => { aiCfg.key = ''; store('bp_ai', aiCfg); $('#a_key').value = ''; setAiStatus(msgHtml([['ok', 'API-Schlüssel gelöscht.']])); });
 ['#a_clay','#a_glazes','#a_mm','#a_fire','#a_wish'].forEach(id => $(id).addEventListener('change', readAiInput));
 
+/* ================= Datensicherung ================= */
+const BACKUP_TYPE = 'brennplaner-sicherung', BACKUP_V = 1;
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const copy = x => JSON.parse(JSON.stringify(x));
+const count = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+let backupData = null;
+
+// Eingelesene Daten prüfen und auf erwartete Felder zurechtstutzen (null = unbrauchbar)
+const safeId = (id, make) => /^[\w-]{1,60}$/.test(String(id || '')) ? String(id) : make();
+const firingId = () => 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function cleanPlan(p){
+  if (!isObj(p) || !Array.isArray(p.segments)) return null;
+  const segments = p.segments.filter(isObj).map(x => ({rate:isMaxRate(x.rate) ? 'max' : num(x.rate), target:num(x.target, 0), hold:Math.max(0, num(x.hold, 0)), note:String(x.note || '')}));
+  if (!segments.length) return null;
+  const out = {name:String(p.name || 'Brennplan'), startTemp:planStart(p), segments, notes:Array.isArray(p.notes) ? p.notes.map(String) : [], msgs:[]};
+  if (p.saved) out.saved = String(p.saved);
+  return out;
+}
+const cleanReadings = r => (Array.isArray(r) ? r : []).filter(isObj).map(x => ({t:num(x.t), T:num(x.T)})).filter(x => isFinite(x.t) && isFinite(x.T)).sort((a, b) => a.t - b.t);
+const cleanStart = v => v && isFinite(new Date(v).getTime()) ? String(v) : '';
+function cleanSettings(x){
+  const o = {}; if (!isObj(x)) return o;
+  if ([3, 4.5, 6].includes(num(x.tau))) o.tau = num(x.tau);
+  if (num(x.open) >= 30) o.open = num(x.open);
+  if (num(x.power) >= 500) o.power = num(x.power);
+  if (num(x.price) >= 0) o.price = num(x.price);
+  return o;
+}
+function cleanFiring(h){
+  if (!isObj(h)) return null;
+  const plan = cleanPlan(h.plan), readings = cleanReadings(h.readings);
+  if (!plan || !readings.length) return null;
+  const rec = {id:safeId(h.id, firingId), name:String(h.name || 'Brand'), note:String(h.note || ''), savedAt:num(h.savedAt, 0), plan,
+    start:cleanStart(h.start), startTemp:num(h.startTemp, 20), readings, settings:Object.assign({}, settings, cleanSettings(h.settings))};
+  rec.startMs = isFinite(num(h.startMs)) ? num(h.startMs) : resolveStart(rec, buildProfile(plan, rec.startTemp, rec.settings.tau, rec.settings.open));
+  return rec;
+}
+function cleanSearch(x){
+  if (!isObj(x) || !isObj(x.ton) || !isObj(x.brand)) return null;
+  const r = copy(x);
+  r.id = safeId(r.id, aiId); r.name = String(r.name || 'Gesicherte Suche');
+  ['glasuren', 'ki_segmente', 'warnungen', 'suchen', 'quellen'].forEach(k => { if (!Array.isArray(r[k])) r[k] = []; });
+  r.quellen = r.quellen.filter(q => isObj(q) && /^https?:\/\//i.test(String(q.url)));
+  try { ['regeln', 'ki'].forEach(src => { if (src === 'regeln' || r.ki_segmente.length) buildProfile(aiPlan(r, src).plan, 20, settings.tau, settings.open); }); } catch(e){ return null; }
+  return r;
+}
+
+function makeBackup(){
+  return {type:BACKUP_TYPE, v:BACKUP_V, erstellt:new Date().toISOString(),
+    plaene:library, braende:firings, suchen:aiSaved,
+    aktuell:{editor, live, einstellungen:settings, pid:pidCfg, kegel:cst}};
+}
+function parseBackup(text){
+  let d; try { d = JSON.parse(text); } catch(e){ throw new Error('Die Datei ist keine gültige JSON-Datei oder beschädigt.'); }
+  if (!isObj(d) || d.type !== BACKUP_TYPE) throw new Error('Das ist keine Gesamtsicherung. Einzelne Pläne, Brände und Suchen lädst du über den jeweiligen Import-Knopf.');
+  if (!(num(d.v) <= BACKUP_V)) throw new Error('Die Sicherung stammt aus einer neueren Version des Brennplaners.');
+  let bad = 0;
+  const list = (a, fn) => (Array.isArray(a) ? a : []).map(x => { let r = null; try { r = fn(x); } catch(e){} if (!r) bad++; return r; }).filter(Boolean);
+  const out = {erstellt:d.erstellt, plaene:list(d.plaene, cleanPlan), braende:list(d.braende, cleanFiring), suchen:list(d.suchen, cleanSearch), aktuell:isObj(d.aktuell) ? d.aktuell : null};
+  out.bad = bad;
+  return out;
+}
+
+const planKey = p => JSON.stringify([planStart(p), p.segments.map(s => [isMaxRate(s.rate) ? 'max' : num(s.rate), num(s.target, 0), num(s.hold, 0)])]);
+// Gleicher Name, anderer Inhalt: beide behalten
+function mergePlans(cur, add){
+  const out = cur.slice(); let n = 0;
+  add.forEach(p => {
+    const base = p.name.replace(/ \(Sicherung(?: \d+)?\)$/, '');
+    if (out.some(x => (x.name === p.name || String(x.name).replace(/ \(Sicherung(?: \d+)?\)$/, '') === base) && planKey(x) === planKey(p))) return;
+    if (out.some(x => x.name === p.name)){
+      let i = 1, name; do { name = base + ' (Sicherung' + (i > 1 ? ' ' + i : '') + ')'; i++; } while (out.some(x => x.name === name));
+      p = Object.assign({}, p, {name});
+    }
+    out.push(p); n++;
+  });
+  return {out, neu:n, akt:0};
+}
+// Gleiche Kennung: der zuletzt gespeicherte Stand gewinnt
+function mergeById(cur, add){
+  const out = cur.slice(); let neu = 0, akt = 0;
+  add.forEach(x => {
+    const i = out.findIndex(y => y.id === x.id);
+    if (i < 0){ out.push(x); neu++; }
+    else if (num(x.savedAt, 0) > num(out[i].savedAt, 0)){ out[i] = x; akt++; }
+  });
+  out.sort((a, b) => num(b.savedAt, 0) - num(a.savedAt, 0));
+  return {out, neu, akt};
+}
+// Alles oder nichts: schlägt ein Schreibvorgang fehl (Speicher voll), wird der alte Stand zurückgeholt
+function storeAll(entries){
+  const old = {};
+  try {
+    entries.forEach(([k]) => { old[k] = localStorage.getItem(k); });
+    entries.forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v)));
+  } catch(e){
+    try { Object.keys(old).forEach(k => localStorage.removeItem(k)); Object.keys(old).forEach(k => { if (old[k] != null) localStorage.setItem(k, old[k]); }); } catch(e2){}
+    throw new Error('Der Browser konnte die Daten nicht speichern (Speicher voll oder gesperrt). Es wurde nichts geändert.');
+  }
+}
+function currentFrom(a){
+  const o = {};
+  const plan = isObj(a.editor) && cleanPlan(a.editor.plan);
+  if (plan){
+    const def = defaultForm(), src = isObj(a.editor.form) ? a.editor.form : {}, form = {};
+    Object.keys(def).forEach(k => { form[k] = typeof src[k] === typeof def[k] ? src[k] : def[k]; });
+    if (!CLAYS[form.clay]) form.clay = def.clay;
+    if (form.glaze !== 'custom' && !GLAZES.some(g => g.id === form.glaze)) form.glaze = def.glaze;
+    if (!['schrueh', 'glasur', 'einbrand'].includes(form.fire)) form.fire = def.fire;
+    if (!['none', 'matt', 'slow', 'kristall'].includes(form.cool)) form.cool = def.cool;
+    o.editor = {form, plan};
+  }
+  if (isObj(a.live)){
+    const l = a.live;
+    o.live = {plan:cleanPlan(l.plan), start:cleanStart(l.start), startTemp:num(l.startTemp, 20), readings:cleanReadings(l.readings),
+      savedId:l.savedId ? safeId(l.savedId, () => null) : null, name:String(l.name || ''), note:String(l.note || '')};
+  }
+  o.settings = Object.assign({}, settings, cleanSettings(a.einstellungen));
+  o.pid = copy(pidCfg);
+  if (isObj(a.pid)){ if (['min', 'hmm'].includes(a.pid.unit)) o.pid.unit = a.pid.unit; if (a.pid.end != null) o.pid.end = String(a.pid.end); }
+  o.cones = copy(cst);
+  if (isObj(a.kegel)){
+    ['temp', 'rate', 'hold'].forEach(k => { if (isFinite(num(a.kegel[k]))) o.cones[k] = num(a.kegel[k]); });
+    const c = String(a.kegel.target == null ? '' : a.kegel.target); o.cones.target = c === '' || CONES[+c] ? c : '';
+  }
+  return o;
+}
+function closePreview(){ backupData = null; $('#b_preview').classList.add('hidden'); }
+function renderBackupInfo(){
+  const t = num(load('bp_backup_at', 0), 0);
+  $('#b_last').textContent = t ? 'Letzte Sicherung in diesem Browser: ' + fmtDate(t) : 'In diesem Browser wurde noch keine Sicherung erstellt.';
+}
+$('#b_save').addEventListener('click', () => {
+  const d = new Date();
+  downloadFile(`brennplaner_sicherung_${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}.json`, JSON.stringify(makeBackup(), null, 2), 'application/json');
+  store('bp_backup_at', Date.now()); renderBackupInfo(); closePreview();
+  $('#b_msg').innerHTML = msgHtml([['ok', `Sicherung erstellt: ${count(library.length, 'Plan', 'Pläne')}, ${count(firings.length, 'Brand', 'Brände')}, ${count(aiSaved.length, 'Suche', 'Suchen')}. Die Datei liegt normalerweise im Ordner „Downloads“.`]]);
+});
+$('#b_file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  closePreview(); $('#b_msg').innerHTML = '';
+  f.text().then(t => {
+    const b = parseBackup(t), when = new Date(b.erstellt).getTime();
+    backupData = b;
+    const msgs = [['info', `Sicherung${isFinite(when) ? ' vom ' + fmtDate(when) : ''}: ${count(b.plaene.length, 'Plan', 'Pläne')}, ${count(b.braende.length, 'Brand', 'Brände')}, ${count(b.suchen.length, 'Suche', 'Suchen')}.`]];
+    if (b.bad) msgs.push(['warn', `${count(b.bad, 'Eintrag ist', 'Einträge sind')} beschädigt und ${b.bad === 1 ? 'wird' : 'werden'} ausgelassen.`]);
+    $('#b_info').innerHTML = msgHtml(msgs);
+    $('#b_state').disabled = !b.aktuell;
+    // In einem leeren Browser (neuer Rechner) alles übernehmen, sonst nur auf Wunsch
+    $('#b_state').checked = !!b.aktuell && !library.length && !firings.length && !aiSaved.length && !live.plan && !live.readings.length;
+    $('#b_preview').classList.remove('hidden');
+  }).catch(err => { $('#b_msg').innerHTML = msgHtml([['err', err.message]]); });
+  e.target.value = '';
+});
+$('#b_cancel').addEventListener('click', closePreview);
+$('#b_go').addEventListener('click', () => {
+  const b = backupData; if (!b) return;
+  const all = $('#b_state').checked && !!b.aktuell;
+  if (all && live.readings.length){
+    const s = firings.find(x => x.id === live.savedId);
+    if ((!s || JSON.stringify(cleanReadings(s.readings)) !== JSON.stringify(cleanReadings(live.readings))) && !confirm('Der laufende Brand hat Messwerte, die nicht im Brandarchiv gespeichert sind. Trotzdem ersetzen?')) return;
+  }
+  try {
+    const P = mergePlans(library, b.plaene), F = mergeById(firings, b.braende), S = mergeById(aiSaved, b.suchen);
+    const cur = all ? currentFrom(b.aktuell) : {};
+    const entries = [['bp_library', P.out], ['bp_history', F.out], ['bp_ai_saved', S.out]];
+    if (cur.editor) entries.push(['bp_editor', cur.editor]);
+    if (cur.live) entries.push(['bp_live', cur.live]);
+    if (all) entries.push(['bp_settings', cur.settings], ['bp_pid', cur.pid], ['bp_cones', cur.cones]);
+    storeAll(entries);
+    library = P.out; firings = F.out; aiSaved = S.out;
+    if (cur.editor) editor = cur.editor;
+    if (cur.live){ live = cur.live; $('#r_msg').innerHTML = ''; $('#h_msg').innerHTML = ''; }
+    if (all){ Object.assign(settings, cur.settings); Object.assign(pidCfg, cur.pid); Object.assign(cst, cur.cones); }
+    syncSettingsInputs(); formToInputs(); renderPlan(); renderLibrary(); renderHistory(); renderAiSaved();
+    closePreview();
+    const akt = F.akt + S.akt, neu = P.neu + F.neu + S.neu;
+    const txt = neu || akt ? `Wiederhergestellt: ${count(P.neu, 'Plan', 'Pläne')}, ${count(F.neu, 'Brand', 'Brände')}, ${count(S.neu, 'Suche', 'Suchen')} neu${akt ? `, ${akt} aktualisiert` : ''}.` : 'Alle Pläne, Brände und Suchen aus der Sicherung sind schon vorhanden.';
+    $('#b_msg').innerHTML = msgHtml([['ok', txt + (all ? ' Aktueller Plan, laufender Brand und Einstellungen wurden übernommen.' : '')]]);
+  } catch(err){ $('#b_msg').innerHTML = msgHtml([['err', err.message]]); }
+});
+
 /* ================= Tabs & Start ================= */
 function showTab(name){
   $$('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab===name));
@@ -2193,6 +2396,7 @@ syncSettingsInputs();
 formToInputs();
 renderPlan();
 renderLibrary();
+renderBackupInfo();
 showTab(load('bp_tab','plan'));
 setInterval(() => { if ($('#tab-live').classList.contains('active')) renderLive(); }, 15000);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ($('#tab-live').classList.contains('active')) renderLive(); else if ($('#tab-cones').classList.contains('active')) renderCones(); else if ($('#tab-ai').classList.contains('active')) renderAi(); else renderPlanResults(); }, 150); });

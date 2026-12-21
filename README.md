@@ -12,6 +12,7 @@
 - **PID-Programm (C / T)** ausgeben und eingeben, die Umrechnung in °C/h läuft in beide Richtungen
 - **Live-Brennverlauf** mit Soll, Ist, Abweichung und Prognose
 - **Brandarchiv** für fertige Brände, mit Export als CSV oder JSON
+- **Datensicherung**: alle Pläne, Brände und Suchen in einer Datei sichern und wiederherstellen
 - **Orton-Kegel** 022 bis 13 als Bild und Tabelle
 - **Stromverbrauch und Kosten** schätzen
 - **KI-Suche** nach Ton und Glasur mit Brennkurve und Materialeigenschaften (optional, braucht einen eigenen API-Schlüssel)
@@ -122,6 +123,21 @@ Der Knopf oben rechts wechselt zwischen **Automatisch**, **Tageslicht** und **Gl
 
 ![Dunkles Design Glutnacht](docs/bilder/09-glutnacht.png)
 
+### 8. Alles sichern und wiederherstellen
+
+![Datensicherung mit geöffneter Vorschau](docs/bilder/11-sicherung.png)
+
+Die Karte **Datensicherung** findest du unten im Tab **Brennplan erstellen**.
+
+1. **Alles sichern** lädt eine Datei mit allen Plänen, Bränden, Suchen und Einstellungen herunter.
+2. **Wiederherstellen** öffnet so eine Datei und zeigt zuerst, was darin steckt. Erst **Jetzt wiederherstellen** übernimmt die Daten.
+
+- Gespeicherte Pläne, Brände und Suchen werden ergänzt, nichts wird gelöscht. Was schon da ist, kommt nicht doppelt.
+- Gibt es einen Plan mit gleichem Namen, aber anderen Werten, bleiben beide. Der aus der Datei heißt dann „… (Sicherung)“.
+- Liegt derselbe Brand oder dieselbe Suche in zwei Ständen vor, bleibt der zuletzt gespeicherte.
+- Mit dem Häkchen ersetzt du auch den aktuellen Plan, den laufenden Brand und die Einstellungen.
+- Der API-Schlüssel ist nicht in der Datei. Trag ihn auf einem neuen Rechner neu ein.
+
 ---
 
 ## Wo deine Daten liegen
@@ -132,7 +148,7 @@ Pläne, Brände und Suchen speichert die App **nur in deinem Browser** (localSto
 - Wenn du die Website-Daten im Browser löschst, sind sie weg.
 - Verschiebst du `index.html`, kann der Browser die Daten getrennt behandeln.
 
-Sichere wichtige Pläne und Brände deshalb über den **Export (JSON)**.
+Sichere deine Daten deshalb regelmäßig über **Alles sichern** (siehe Abschnitt 8).
 
 ## Grenzen und Sicherheit
 
@@ -147,3 +163,9 @@ Sichere wichtige Pläne und Brände deshalb über den **Export (JSON)**.
 ## Technik
 
 Eine HTML-Datei mit CSS und JavaScript, ohne Build-Schritt. Von außen lädt sie die Schriftarten (Google Fonts) und bei der KI-Suche das Anthropic-SDK (jsDelivr).
+
+## Lizenz
+
+Copyright (C) 2026 LOXZ
+
+Dieses Programm ist freie Software unter der **GNU General Public License, Version 3** (GPLv3). Du darfst es nutzen, verändern und weitergeben, wenn du weitergegebene Fassungen unter derselben Lizenz und mit Quellcode bereitstellst. Es gibt keine Gewährleistung. Maßgeblich ist der vollständige Text in der Datei [LICENSE](LICENSE).
