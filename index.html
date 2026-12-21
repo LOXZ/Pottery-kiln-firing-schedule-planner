@@ -1,0 +1,2201 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ofenglut Brennplaner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500..700&family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..800,0..100,0..1&family=Nunito+Sans:opsz,wght@6..12,400..900&display=swap">
+<style>
+/* ===== Ofenglut – Tokens (Tageslicht) ===== */
+:root{
+  --clay-0:#fcf8f2; --clay-50:#f5ede1; --clay-100:#ece0ce; --clay-200:#ddcdb6; --clay-400:#94795f; --umbra:#3a2a1f;
+  --ink:#2f231a; --ink-muted:#6a5646;
+  --terra:#a8492a; --terra-strong:#8a3a1f; --terra-soft:#f0d3c2; --glow:#e2672a;
+  --ochre:#c58a2e; --ochre-soft:#f3e2bf; --ochre-ink:#7a5413;
+  --sage:#56694e; --sage-soft:#dfe6d6; --celadon:#7fa697; --celadon-soft:#d8e7e0;
+  --plum:#5b3954; --plum-soft:#e6d7e1; --danger:#a3302a; --danger-soft:#f4d5d0; --on-accent:#fcf8f2; --focus:var(--plum);
+  --shadow-raised:0 1px 0 rgba(255,255,255,0.7) inset, 0 10px 24px -14px rgba(74,45,24,0.45);
+  --shadow-pressed:inset 0 2px 5px rgba(74,45,24,0.22);
+  --shadow-glow:0 0 0 6px rgba(226,103,42,0.18), 0 0 22px rgba(226,103,42,0.35);
+  --font-display:"Fraunces","Iowan Old Style",Georgia,serif;
+  --font-sans:"Nunito Sans","Avenir Next",system-ui,-apple-system,sans-serif;
+  --font-hand:"Caveat","Segoe Print","Bradley Hand",cursive;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px;
+  --radius-sm:6px; --radius-md:12px; --radius-lg:20px; --radius-xl:28px; --radius-pill:999px;
+  --og-wobble:14px 19px 13px 17px / 17px 13px 18px 14px;
+  --og-wobble-lg:22px 28px 20px 26px / 26px 20px 28px 22px;
+  color-scheme:light;
+}
+/* ===== Glutnacht ===== */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --clay-0:#261e19; --clay-50:#1c1612; --clay-100:#15100d; --clay-200:#3d3129; --clay-400:#86725f; --umbra:#0f0b08;
+    --ink:#f2e7d8; --ink-muted:#b9a691;
+    --terra:#e07d55; --terra-strong:#ec9672; --terra-soft:#4a2a1e; --glow:#ff8a4c;
+    --ochre:#e0ad55; --ochre-soft:#3e3020; --ochre-ink:#e8bf74;
+    --sage:#9fb592; --sage-soft:#2c3528; --celadon:#9cc5b6; --celadon-soft:#22332e;
+    --plum:#c79bbd; --plum-soft:#3a2636; --danger:#ec7a6e; --danger-soft:#47221e; --on-accent:#1c1612;
+    --shadow-raised:0 1px 0 rgba(255,255,255,0.05) inset, 0 12px 28px -14px rgba(0,0,0,0.7);
+    --shadow-pressed:inset 0 2px 6px rgba(0,0,0,0.55);
+    --shadow-glow:0 0 0 6px rgba(255,138,76,0.18), 0 0 26px rgba(255,138,76,0.45);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --clay-0:#261e19; --clay-50:#1c1612; --clay-100:#15100d; --clay-200:#3d3129; --clay-400:#86725f; --umbra:#0f0b08;
+  --ink:#f2e7d8; --ink-muted:#b9a691;
+  --terra:#e07d55; --terra-strong:#ec9672; --terra-soft:#4a2a1e; --glow:#ff8a4c;
+  --ochre:#e0ad55; --ochre-soft:#3e3020; --ochre-ink:#e8bf74;
+  --sage:#9fb592; --sage-soft:#2c3528; --celadon:#9cc5b6; --celadon-soft:#22332e;
+  --plum:#c79bbd; --plum-soft:#3a2636; --danger:#ec7a6e; --danger-soft:#47221e; --on-accent:#1c1612;
+  --shadow-raised:0 1px 0 rgba(255,255,255,0.05) inset, 0 12px 28px -14px rgba(0,0,0,0.7);
+  --shadow-pressed:inset 0 2px 6px rgba(0,0,0,0.55);
+  --shadow-glow:0 0 0 6px rgba(255,138,76,0.18), 0 0 26px rgba(255,138,76,0.45);
+  color-scheme:dark;
+}
+/* Kurznamen, die das Programm intern verwendet → Ofenglut-Tokens */
+:root,:root[data-theme]{
+  --bg:var(--clay-50); --card:var(--clay-0); --muted:var(--ink-muted); --line:var(--clay-200);
+  --accent:var(--terra); --accent2:var(--glow); --forecast:var(--sage); --cool:var(--plum);
+  --warn:var(--ochre-ink); --warnbg:var(--ochre-soft); --err:var(--danger); --errbg:var(--danger-soft);
+  --ok:var(--sage); --okbg:var(--sage-soft); --grid:var(--clay-200); --input:var(--clay-100); --hl:var(--terra-soft);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--clay-50);color:var(--ink);font:400 16px/1.5 var(--font-sans);-webkit-font-smoothing:antialiased}
+:where(button,input,select,textarea,.btn):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.disp{font-family:var(--font-display);font-variation-settings:'SOFT' 100,'WONK' 1}
+
+/* ---------- Kopf ---------- */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px 20px;background:var(--clay-50);border-bottom:2px dashed var(--clay-200);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;margin:0;text-decoration:none;color:var(--ink)}
+.brand svg{width:40px;height:40px;flex:none}
+.brand b{font:600 24px/1 var(--font-display);font-variation-settings:'SOFT' 100,'WONK' 1}
+.brand small{display:block;font:600 19px/1 var(--font-hand);color:var(--terra);margin-top:2px}
+nav{display:flex;gap:6px;flex:1;order:2;min-width:0}
+.themebtn{order:3;margin-left:auto}
+@media (max-width:820px){.themebtn{order:2} nav{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} nav::-webkit-scrollbar{display:none} nav button{white-space:nowrap} header{gap:10px 12px;padding:10px 16px}}
+@media (max-width:480px){.themebtn span{display:none}}
+nav button{display:inline-flex;align-items:center;gap:6px;min-height:44px;border:2px solid var(--clay-400);background:var(--clay-0);color:var(--ink);padding:0 16px;border-radius:var(--og-wobble);font:800 15px/1 var(--font-sans);cursor:pointer}
+nav button:hover{background:var(--clay-100)}
+nav button.active{background:var(--terra);border-color:var(--terra);color:var(--on-accent);box-shadow:var(--shadow-raised)}
+.themebtn{min-height:44px;min-width:44px;border:0;background:transparent;color:var(--ink-muted);border-radius:var(--radius-md);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:700 14px/1 var(--font-sans);padding:0 10px}
+.themebtn:hover{background:var(--clay-100);color:var(--ink)}
+.og-icon{flex:none;display:inline-block;vertical-align:middle}
+
+main{max-width:1320px;margin:0 auto;padding:22px 16px 48px}
+.tab{display:none}.tab.active{display:block}
+.grid{display:grid;grid-template-columns:350px 1fr;gap:20px;align-items:start}
+.grid>div{min-width:0}
+@media (max-width:900px){.grid{grid-template-columns:1fr}}
+
+/* ---------- Karten & Text ---------- */
+.card{background:var(--clay-0);border:2px solid var(--clay-200);border-radius:var(--og-wobble-lg);box-shadow:var(--shadow-raised);padding:20px}
+.card+.card{margin-top:20px}
+h2{font:600 24px/30px var(--font-display);font-variation-settings:'SOFT' 100,'WONK' 1;margin:0 0 12px}
+h3{font:800 12px/16px var(--font-sans);margin:22px 0 10px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.08em}
+label{display:block;font:800 12px/16px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted);margin:14px 0 6px}
+input,select,textarea{width:100%;min-height:48px;padding:8px 12px;border:2px solid var(--clay-400);border-radius:var(--radius-md);background:var(--clay-100);box-shadow:var(--shadow-pressed);color:var(--ink);font:500 16px/1.3 var(--font-sans)}
+input[type=number],input[type=time],input[type=datetime-local]{font:600 18px/1 var(--font-display);font-variation-settings:'SOFT' 100;font-variant-numeric:tabular-nums}
+input:focus,select:focus,textarea:focus{border-color:var(--terra);outline:none}
+textarea{resize:vertical;min-height:80px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0 10px 0 0;accent-color:var(--sage);box-shadow:none;flex:none}
+label.chk{display:flex;align-items:center;min-height:48px;margin:6px 0 0;color:var(--ink);font:700 15px/1.3 var(--font-sans);letter-spacing:0;text-transform:none}
+input[type=range]{padding:0;min-height:32px;border:0;background:transparent;box-shadow:none;accent-color:var(--terra)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:560px){.row3{grid-template-columns:1fr}}
+.hint{font:500 14px/20px var(--font-sans);color:var(--ink-muted);margin-top:8px}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border:2px solid var(--clay-400);background:var(--clay-0);color:var(--ink);border-radius:var(--og-wobble);font:800 15px/1 var(--font-sans);letter-spacing:.01em;cursor:pointer;white-space:nowrap;transition:transform .12s ease,background-color .15s ease}
+.btn:hover{background:var(--sage-soft);border-color:var(--sage)}
+.btn:active{transform:translateY(1px) scale(.985);box-shadow:var(--shadow-pressed)}
+.btn.primary{background:var(--terra);border-color:transparent;color:var(--on-accent);box-shadow:var(--shadow-raised)}
+.btn.primary:hover{background:var(--terra-strong)}
+.btn.small{min-height:36px;padding:0 12px;font-size:14px}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--ink-muted)}
+.btn.quiet:hover{background:var(--clay-100);color:var(--ink)}
+label.btn{margin:0;text-transform:none;letter-spacing:.01em;font:800 15px/1 var(--font-sans);color:var(--ink)}
+label.btn.small{font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* ---------- Kennzahlen ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.kpi{border:2px solid var(--clay-200);border-radius:var(--og-wobble);padding:12px 14px;background:var(--clay-50)}
+.kpi .k{font:800 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.kpi .v{font:500 28px/32px var(--font-display);font-variation-settings:'SOFT' 100;font-variant-numeric:tabular-nums;margin-top:4px}
+.kpi .s{font:500 13px/18px var(--font-sans);color:var(--ink-muted);margin-top:2px}
+
+/* ---------- Tabellen ---------- */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:2px dashed var(--clay-200);text-align:left;vertical-align:middle}
+th{font:800 12px/16px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-muted)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.num b{font:600 17px/1 var(--font-display);font-variation-settings:'SOFT' 100}
+td input,td select{min-height:40px;padding:4px 8px;min-width:68px;font-size:16px}
+td.note{font-size:13.5px;color:var(--ink-muted);min-width:200px}
+tr.cur td{background:var(--terra-soft)}
+tr.cur td:first-child{border-radius:12px 0 0 12px}
+tr.cur td:last-child{border-radius:0 12px 12px 0}
+td.pc{font:800 14px/1 var(--font-sans);color:var(--ink-muted);white-space:nowrap}
+tr.endrow td{color:var(--ink-muted)}
+
+/* ---------- Hinweise (Notice) ---------- */
+.msg{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:6px 14px 8px 16px;margin:8px 0;font:500 15px/22px var(--font-sans);color:var(--ink)}
+.msg .og-icon{margin-top:1px}
+.msg.warn{background:var(--ochre-soft)} .msg.warn .og-icon{color:var(--ochre-ink)}
+.msg.err{background:var(--danger-soft)} .msg.err .og-icon{color:var(--danger)} .msg.err{font-weight:700}
+.msg.ok{background:var(--sage-soft)} .msg.ok .og-icon{color:var(--sage)}
+.msg.info{background:var(--celadon-soft)} .msg.info .og-icon{color:var(--plum)}
+
+/* ---------- Diagramm ---------- */
+.chart{position:relative;width:100%;margin-top:8px}
+.chart svg{display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--clay-0);border:2px solid var(--clay-200);border-radius:var(--og-wobble);padding:8px 11px;font:500 13.5px/1.45 var(--font-sans);box-shadow:var(--shadow-raised);white-space:nowrap;display:none;z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font:600 13px/18px var(--font-sans);color:var(--ink-muted);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid;border-radius:2px;vertical-align:middle;margin-right:6px}
+.legend i.thick{border-top-width:5px}
+.legend i.dash{border-top-style:dashed}
+.legend i.dot{width:10px;height:10px;border:0;border-radius:50%}
+.og-halo{animation:og-breathe 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes og-breathe{50%{transform:scale(1.6);opacity:.06}}
+
+/* ---------- Zustand (StatusBadge) ---------- */
+.phase{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:700 16px/1.4 var(--font-sans);margin-bottom:14px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px 6px 10px;border-radius:var(--radius-pill);font:800 13px/1 var(--font-sans);letter-spacing:.02em;white-space:nowrap}
+.badge.clay{background:var(--clay-100);color:var(--ink)}
+.badge.ember{background:var(--terra-soft);color:var(--terra-strong)}
+.badge.ochre{background:var(--ochre-soft);color:var(--ochre-ink)}
+.badge.plum{background:var(--plum-soft);color:var(--plum)}
+.badge.sage{background:var(--sage-soft);color:var(--sage)}
+.badge .pulse{width:8px;height:8px;border-radius:50%;background:var(--glow);animation:og-pulse 1.8s ease-out infinite}
+.badge.ochre .pulse{background:var(--ochre)}
+@keyframes og-pulse{0%{box-shadow:0 0 0 0 rgba(226,103,42,.55)}100%{box-shadow:0 0 0 9px rgba(226,103,42,0)}}
+
+/* ---------- Listen ---------- */
+ul.notes{margin:6px 0 0;padding-left:20px;font-size:15px}
+ul.notes li{margin:4px 0}
+ul.notes li::marker{color:var(--terra)}
+.lib-item{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:2px dashed var(--clay-200)}
+.lib-item .n{flex:1;min-width:0}
+.lib-item .n b{display:block;font:600 18px/24px var(--font-display);font-variation-settings:'SOFT' 100,'WONK' 1;overflow:hidden;text-overflow:ellipsis}
+.lib-item .n span{font-size:13px;color:var(--ink-muted)}
+.lib-item.sel{background:var(--terra-soft);border-radius:var(--og-wobble);padding-left:12px;padding-right:10px;border-bottom-color:transparent}
+.readings{max-height:240px;overflow:auto;margin-top:10px}
+.hidden{display:none!important}
+.pidtext{font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--clay-100);border:2px solid var(--clay-200);border-radius:var(--radius-md);padding:12px 14px;white-space:pre-wrap;margin:14px 0 0}
+.handnote{font:600 22px/24px var(--font-hand);color:var(--terra)}
+
+/* ---------- Orton-Kegel ---------- */
+.conepanel svg{display:block;width:100%;height:auto;border-radius:var(--radius-lg)}
+.pklabels{display:grid;gap:8px;margin-top:12px}
+.pk{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px 6px;border-radius:var(--og-wobble);border:2px solid transparent}
+.pk.main{border-color:var(--terra);background:var(--terra-soft)}
+.pk-role{font:800 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.pk.main .pk-role{color:var(--terra-strong)}
+.pk-name{font:800 22px/26px var(--font-sans);color:var(--ink);font-variant-numeric:tabular-nums}
+.pk-temp{font:600 15px/20px var(--font-sans);color:var(--ink-muted);font-variant-numeric:tabular-nums}
+.pk.main .pk-temp{color:var(--ink)}
+.pk .badge{margin-top:4px;white-space:normal}
+@media (max-width:480px){.pk-name{font-size:18px;line-height:22px}.pk-role{font-size:11px;letter-spacing:.04em}.pk-temp{font-size:13px}}
+.strip svg{display:block}
+.strip .cn{cursor:pointer}
+.strip .cn:hover .body{stroke:var(--terra);stroke-width:2}
+
+/* ---------- KI-Suche ---------- */
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.prop{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--clay-200);border-radius:var(--og-wobble);padding:12px 14px;background:var(--clay-50)}
+.prop .og-icon{color:var(--terra);margin-top:2px}
+.prop .k{font:800 12px/16px var(--font-sans);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-muted)}
+.prop .v{font:700 16px/22px var(--font-sans);color:var(--ink);margin-top:2px}
+.prop.big .v{font:500 26px/30px var(--font-display);font-variation-settings:'SOFT' 100}
+.facts{width:100%}
+.facts td:first-child{color:var(--ink-muted);font:800 12px/16px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;width:38%;vertical-align:top;padding-top:11px}
+.srcs{margin:6px 0 0;padding-left:20px;font-size:14px}
+.srcs a{color:var(--plum)}
+.ai-busy{display:flex;align-items:center;gap:12px;font:700 16px/1.4 var(--font-sans)}
+.ai-busy .dot{width:14px;height:14px;border-radius:50%;background:var(--glow);box-shadow:var(--shadow-glow);animation:og-pulse 1.4s ease-out infinite}
+.queries{font:600 19px/24px var(--font-hand);color:var(--ink-muted);margin-top:8px}
+@media (prefers-reduced-motion: reduce){ .og-halo,.badge .pulse{animation:none} .btn{transition:none} }
+@media print{
+  body.print-archive main>section,body.print-archive #tab-live .grid>div>.card:not(#archiveCard){display:none!important}
+  body.print-archive #tab-live,body.print-archive #tab-live .grid,body.print-archive #tab-live .grid>div{display:block!important}
+  body.print-archive #h_list,body.print-archive #archiveCard>div:first-child{display:none!important}
+  body:not(.print-archive) #tab-live{display:none!important}
+  header nav,.themebtn,.no-print,.btns,#tab-cones,#tab-ai{display:none!important}
+  body{background:#fff}
+  .grid{grid-template-columns:1fr}
+  .card{border:0;box-shadow:none}
+  td input{border:0;padding:0;box-shadow:none;background:transparent}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 class="brand"><svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="46" fill="#f5ede1"/><path d="M20 82V46a28 28 0 0 1 56 0v36z" fill="#a8492a"/><path d="M36 82V60a12 12 0 0 1 24 0v22z" fill="#3a2a1f"/><path d="M48 79c-5 0-8-3.2-8-7.4 0-4.2 3-6.2 4.3-10 .6 2.2 1.8 3.5 3.1 4.2.6-4.4 2-8.4 5.2-10.6-.4 4 1.3 6.3 3 8.7 1.2 1.9 2.4 3.8 2.4 6.5C58 75 54 79 48 79z" fill="#c58a2e"/><path d="M71 20.5a9.5 9.5 0 1 1-10.6-9.4 7.6 7.6 0 0 0 10.6 9.4z" fill="#5b3954"/><path d="M14 82h68" stroke="#3a2a1f" stroke-width="4" stroke-linecap="round"/></svg><span><b>Ofenglut</b><small>Brennplaner</small></span></h1>
+  <nav>
+    <button data-tab="plan" class="active" data-ic="vase">Brennplan erstellen</button>
+    <button data-tab="live" data-ic="flame">Live-Brennverlauf</button>
+    <button data-tab="cones" data-ic="cone">Orton-Kegel</button>
+    <button data-tab="ai" data-ic="sparkle">KI-Suche</button>
+  </nav>
+  <button class="themebtn" id="themeBtn" type="button"></button>
+</header>
+
+<main>
+<!-- ================= TAB 1: PLAN ================= -->
+<section id="tab-plan" class="tab active">
+ <div class="grid">
+  <div class="no-print">
+   <div class="card">
+    <h2>Ware &amp; Ton</h2>
+    <label for="f_clay">Tonart</label>
+    <select id="f_clay">
+      <option value="steingut">Steingut (Irdenware, ca. 1000–1100 °C)</option>
+      <option value="steinzeug">Steinzeug (ca. 1180–1300 °C)</option>
+    </select>
+    <div class="row2">
+      <div><label for="f_cmin">Ton Brennbereich von (°C)</label><input id="f_cmin" type="number" step="10"></div>
+      <div><label for="f_cmax">bis (°C)</label><input id="f_cmax" type="number" step="10"></div>
+    </div>
+    <div class="hint">Angabe vom Tonhersteller – wird zur Prüfung verwendet.</div>
+
+    <label for="f_mm">Wandstärke (dickste Stelle, mm)</label>
+    <input id="f_mm" type="number" min="1" max="60" step="1" value="8">
+
+    <label for="f_fire">Brandart</label>
+    <select id="f_fire">
+      <option value="schrueh">Schrühbrand (Rohbrand)</option>
+      <option value="glasur">Glasurbrand</option>
+      <option value="einbrand">Einbrand (roh glasiert)</option>
+    </select>
+
+    <div id="box_moist"><label class="chk"><input type="checkbox" id="f_moist">Ware evtl. noch restfeucht</label></div>
+    <div id="box_schrueh">
+      <label for="f_schrueh">Schrühtemperatur (°C)</label>
+      <input id="f_schrueh" type="number" step="10">
+    </div>
+   </div>
+
+   <div class="card" id="box_glaze">
+    <h2>Glasur</h2>
+    <label for="f_glaze">Glasurtyp</label>
+    <select id="f_glaze"></select>
+    <div class="row2">
+      <div><label for="f_end">Endtemperatur (°C)</label><input id="f_end" type="number" step="5"></div>
+      <div><label for="f_hold">Haltezeit (min)</label><input id="f_hold" type="number" step="5" min="0"></div>
+    </div>
+    <label for="f_cone">Orton-Kegel (setzt die Endtemperatur)</label>
+    <select id="f_cone"></select>
+    <div class="hint" id="coneHint"></div>
+    <label for="f_final">Rate Endphase (°C/h)</label>
+    <input id="f_final" type="number" step="5" min="10">
+    <label for="f_cool">Abkühlung</label>
+    <select id="f_cool">
+      <option value="none">Ungeregelt (Ofen kühlt von selbst)</option>
+      <option value="matt">Langsam 1000→800 °C (Mattglasuren)</option>
+      <option value="slow">Gebremst unter Endtemperatur (Effekt-/Eisenglasuren)</option>
+      <option value="kristall">Kristallhaltezeit (Kristallglasur)</option>
+    </select>
+    <div id="box_glazewet"><label class="chk"><input type="checkbox" id="f_glazewet">Glasur frisch aufgetragen / noch feucht</label></div>
+    <div class="hint" id="glazeHint"></div>
+   </div>
+
+   <div class="card">
+    <h2>Ofen</h2>
+    <div class="row2">
+      <div><label for="f_tau">Abkühlverhalten</label>
+        <select id="f_tau" class="s_tau">
+          <option value="3">schnell (kleiner Ofen)</option>
+          <option value="4.5">mittel</option>
+          <option value="6">langsam (großer Ofen)</option>
+        </select></div>
+      <div><label for="f_open">Öffnen unter (°C)</label><input id="f_open" class="s_open" type="number" step="5" min="30"></div>
+    </div>
+    <div class="row2">
+      <div><label for="f_power">Max. Leistung (W)</label><input id="f_power" class="s_power" type="number" step="100" min="500"></div>
+      <div><label for="f_price">Strompreis (€/kWh)</label><input id="f_price" class="s_price" type="number" step="0.01" min="0"></div>
+    </div>
+    <div class="hint">Für die Schätzung von Abkühlzeit und Stromverbrauch. Der Verbrauch ist ein Modellwert (ca. ±30 %), abhängig von Ofengröße, Isolierung und Beladung.</div>
+   </div>
+  </div>
+
+  <div>
+   <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Brennplan</h2>
+      <input id="planName" style="max-width:420px" aria-label="Name des Brennplans">
+    </div>
+    <div class="kpis" id="planKpis" style="margin-top:14px"></div>
+    <div id="planMsgs"></div>
+    <div class="chart" id="planChart"></div>
+    <div class="legend">
+      <span><i style="border-color:var(--terra)"></i>Aufheizen</span>
+      <span><i class="thick" style="border-color:var(--ochre)"></i>Haltezeit</span>
+      <span><i class="dash" style="border-color:var(--plum)"></i>Abkühlen</span>
+    </div>
+    <h3>Segmente</h3>
+    <div class="tablewrap"><table id="segTable"></table></div>
+    <div class="hint">Rate „max“ = Ofen heizt mit voller Leistung bzw. kühlt ungeregelt. Änderungen links im Formular erzeugen den Plan neu.</div>
+    <div class="btns">
+      <button class="btn" id="addSeg">+ Segment</button>
+      <button class="btn" id="regen">Neu erzeugen</button>
+      <button class="btn" id="savePlan">Speichern</button>
+      <button class="btn primary" id="toLive">Im Live-Verlauf verwenden</button>
+      <button class="btn" id="printPlan">Drucken</button>
+      <button class="btn" id="exportPlan">Export (JSON)</button>
+      <label class="btn" style="margin:0;color:var(--ink);font-size:inherit">Import<input type="file" id="importPlan" accept=".json,application/json" class="hidden"></label>
+    </div>
+    <h3>Erläuterungen</h3>
+    <ul class="notes" id="planNotes"></ul>
+   </div>
+
+   <div class="card" id="pidCard">
+    <h2>PID-Regler-Programm (C / T)</h2>
+    <div class="hint" style="margin:-4px 0 10px">C1 = Starttemperatur, T1 = Zeit bis C2, T2 = Zeit bis C3 … Gleiche C-Werte hintereinander = Haltezeit. Änderungen hier rechnen die Segmente (°C/h) automatisch um – und umgekehrt.</div>
+    <div class="row3 no-print">
+      <div><label for="p_c1">C1 Starttemperatur (°C)</label><input id="p_c1" type="number" step="1"></div>
+      <div><label for="p_unit">Zeiteinheit T</label>
+        <select id="p_unit"><option value="min">Minuten</option><option value="hmm">Stunden:Minuten</option></select></div>
+      <div><label for="p_end">Endkennung (letztes T)</label><input id="p_end" title="z. B. -121 bei Yudian/AI-Reglern, oder 0"></div>
+    </div>
+    <div class="tablewrap" style="margin-top:12px"><table id="pidTable"></table></div>
+    <div id="pidMsgs"></div>
+    <div class="btns no-print">
+      <button class="btn" id="pidAdd">+ Zeile</button>
+      <button class="btn" id="pidCopy">Als Text kopieren</button>
+    </div>
+    <pre id="pidText" class="pidtext"></pre>
+   </div>
+
+   <div class="card no-print">
+    <h2>Gespeicherte Brennpläne</h2>
+    <div id="library"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= TAB 2: LIVE ================= -->
+<section id="tab-live" class="tab">
+ <div class="grid">
+  <div>
+   <div class="card">
+    <h2>Brand</h2>
+    <label for="l_plan">Brennplan</label>
+    <select id="l_plan"></select>
+    <div class="btns" style="margin-top:8px"><button class="btn small" id="l_take">Plan übernehmen</button></div>
+    <div class="hint" id="l_planInfo"></div>
+
+    <label for="l_start">Startzeitpunkt (optional)</label>
+    <div style="display:flex;gap:6px"><input id="l_start" type="datetime-local"><button class="btn small" id="l_now">Jetzt</button></div>
+    <div class="hint">Leer lassen, wenn unbekannt – dann wird die Position im Plan aus der aktuellen Temperatur geschätzt.</div>
+
+    <label for="l_starttemp">Starttemperatur (°C)</label>
+    <input id="l_starttemp" type="number" step="1" value="20">
+   </div>
+
+   <div class="card">
+    <h2>Aktuelle Temperatur</h2>
+    <div class="row2">
+      <div><label for="r_temp">Temperatur (°C)</label><input id="r_temp" type="number" step="1" placeholder="z. B. 640"></div>
+      <div><label for="r_time">Uhrzeit (leer = jetzt)</label><input id="r_time" type="time" title="leer = jetzt"></div>
+    </div>
+    <div class="btns"><button class="btn primary" id="r_add">Messwert hinzufügen</button><button class="btn small" id="r_clear">Alle löschen</button></div>
+    <div class="hint">Ohne Uhrzeit wird „jetzt“ verwendet. Für frühere Werte die Uhrzeit eintragen (liegt sie in der Zukunft, gilt der Vortag). Ein zweiter Wert in derselben Minute ersetzt den ersten.</div>
+    <div id="r_msg"></div>
+    <div class="readings" id="r_list"></div>
+   </div>
+
+   <div class="card">
+    <h2>Verlauf speichern</h2>
+    <label for="h_name">Name</label>
+    <input id="h_name" placeholder="z. B. Glasurbrand Tassen">
+    <label for="h_note">Notizen zum Ergebnis</label>
+    <textarea id="h_note" rows="3" placeholder="z. B. Kegel 6 gefallen, Glasur glatt, oben etwas heißer"></textarea>
+    <div class="btns">
+      <button class="btn primary" id="h_save">Verlauf speichern</button>
+      <button class="btn small" id="h_new">Neuen Brand beginnen</button>
+    </div>
+    <div class="hint">Speichert Plan, Startzeit und alle Messwerte im Brandarchiv. Erneutes Speichern aktualisiert denselben Eintrag.</div>
+    <div id="h_msg"></div>
+   </div>
+
+   <div class="card">
+    <h2>Ofen</h2>
+    <div class="row2">
+      <div><label for="l_tau">Abkühlverhalten</label>
+        <select id="l_tau" class="s_tau">
+          <option value="3">schnell</option>
+          <option value="4.5">mittel</option>
+          <option value="6">langsam</option>
+        </select></div>
+      <div><label for="l_open">Öffnen unter (°C)</label><input id="l_open" class="s_open" type="number" step="5" min="30"></div>
+    </div>
+    <div class="row2">
+      <div><label for="l_power">Max. Leistung (W)</label><input id="l_power" class="s_power" type="number" step="100" min="500"></div>
+      <div><label for="l_price">Strompreis (€/kWh)</label><input id="l_price" class="s_price" type="number" step="0.01" min="0"></div>
+    </div>
+   </div>
+  </div>
+
+  <div>
+   <div class="card">
+    <div class="phase" id="l_phase"></div>
+    <div class="kpis" id="l_kpis"></div>
+    <div id="l_msgs"></div>
+    <div class="chart" id="liveChart"></div>
+    <div class="legend">
+      <span><i style="border-color:var(--terra)"></i>Soll: Aufheizen</span>
+      <span><i class="thick" style="border-color:var(--ochre)"></i>Haltezeit</span>
+      <span><i class="dash" style="border-color:var(--plum)"></i>Abkühlen</span>
+      <span><i class="dash" style="border-color:var(--sage)"></i>Prognose</span>
+      <span><i style="border-color:var(--glow)"></i>Ist (Messwerte)</span>
+    </div>
+    <h3>Segmente</h3>
+    <div class="tablewrap"><table id="l_segs"></table></div>
+   </div>
+
+   <div class="card" id="archiveCard">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Brandarchiv</h2>
+      <label class="btn small" style="margin:0;color:var(--ink)">Import (JSON)<input type="file" id="h_import" accept=".json,application/json" class="hidden"></label>
+    </div>
+    <div id="h_list" style="margin-top:8px"></div>
+    <div id="h_view" class="hidden">
+      <h3 id="h_vtitle"></h3>
+      <div class="kpis" id="h_kpis"></div>
+      <div class="chart" id="h_chart"></div>
+      <div class="legend">
+        <span><i style="border-color:var(--terra)"></i>Soll: Aufheizen</span>
+        <span><i class="thick" style="border-color:var(--ochre)"></i>Haltezeit</span>
+        <span><i class="dash" style="border-color:var(--plum)"></i>Abkühlen</span>
+        <span><i style="border-color:var(--glow)"></i>Ist (Messwerte)</span>
+      </div>
+      <div id="h_vnote" class="msg info" style="margin-top:10px"></div>
+      <h3>Messwerte</h3>
+      <div class="tablewrap readings" style="max-height:260px"><table id="h_table"></table></div>
+      <div class="btns">
+        <button class="btn small" id="h_csv">Als CSV (Excel)</button>
+        <button class="btn small" id="h_json">Als JSON</button>
+        <button class="btn small" id="h_print">Drucken</button>
+        <button class="btn small" id="h_close">Schließen</button>
+      </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= TAB 4: KI-SUCHE ================= -->
+<section id="tab-ai" class="tab">
+ <div class="grid">
+  <div>
+   <div class="card">
+    <h2>Was willst du brennen?</h2>
+    <label for="a_clay">Ton (Hersteller und Name)</label>
+    <input id="a_clay" placeholder="z. B. Botz Steinzeugton weiß fein">
+    <label for="a_glazes">Glasuren (eine pro Zeile)</label>
+    <textarea id="a_glazes" rows="3" placeholder="z. B. Botz Pro Seladon&#10;Amaco Potter's Choice Floating Blue"></textarea>
+    <div class="row2">
+      <div><label for="a_mm">Wandstärke (mm)</label><input id="a_mm" type="number" min="1" max="60" step="1"></div>
+      <div><label for="a_fire">Brandart</label>
+        <select id="a_fire"><option value="glasur">Glasurbrand</option><option value="schrueh">Schrühbrand</option><option value="einbrand">Einbrand</option></select></div>
+    </div>
+    <label for="a_wish">Wünsche (optional)</label>
+    <input id="a_wish" placeholder="z. B. spülmaschinenfest, frostfest für draußen, matt">
+    <div class="btns">
+      <button class="btn primary" id="a_go">Mit KI suchen</button>
+      <button class="btn" id="a_local">Ohne KI schätzen</button>
+    </div>
+    <div class="hint">Die KI sucht im Netz nach den Datenblättern von Ton und Glasur und schlägt eine Brennkurve vor. „Ohne KI schätzen“ arbeitet offline mit Richtwerten je Tonart.</div>
+   </div>
+   <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+      <h2 style="margin:0">Gespeicherte Suchen</h2>
+      <div style="display:flex;gap:6px">
+        <button class="btn small" id="as_export">Export</button>
+        <label class="btn small">Import<input type="file" id="as_import" accept=".json,application/json" class="hidden"></label>
+      </div>
+    </div>
+    <div id="as_list" style="margin-top:8px"></div>
+   </div>
+   <div class="card">
+    <h2>KI-Zugang</h2>
+    <label for="a_key">Anthropic API-Schlüssel</label>
+    <input id="a_key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+    <div class="row2">
+      <div><label for="a_model">Modell</label>
+        <select id="a_model">
+          <option value="claude-opus-5-5">Claude Opus 5.5 (beste Qualität)</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (günstiger)</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 (am günstigsten)</option>
+        </select></div>
+      <div><label class="chk" style="margin-top:28px"><input type="checkbox" id="a_web">Websuche</label></div>
+    </div>
+    <div class="hint">Den Schlüssel bekommst du in der Anthropic Console. Er bleibt in diesem Browser gespeichert und wird nur an api.anthropic.com geschickt. Eine Suche kostet je nach Modell und Websuche meist einige Cent.</div>
+    <div class="btns"><button class="btn small quiet" id="a_forget">Schlüssel löschen</button></div>
+   </div>
+  </div>
+  <div>
+   <div id="a_status"></div>
+   <div id="a_result"><div class="card"><h2>Noch keine Suche</h2><div class="hint" style="margin-top:0">Trag links Ton und Glasur ein. Danach siehst du hier die Daten, die beste Brennkurve und die Eigenschaften der fertigen Ware – und kannst den Plan mit einem Klick in den Brennplan übernehmen.</div></div></div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= TAB 3: ORTON-KEGEL ================= -->
+<section id="tab-cones" class="tab">
+ <div class="grid">
+  <div>
+   <div class="card">
+    <h2>Temperatur</h2>
+    <label for="c_temp">Ofentemperatur (°C)</label>
+    <input id="c_temp" type="number" step="1" min="20" max="1400">
+    <input id="c_range" type="range" min="550" max="1360" step="1" aria-label="Temperatur-Schieberegler">
+    <div class="row2">
+      <div><label for="c_rate">Rate letzte 100 °C (°C/h)</label><input id="c_rate" type="number" min="10" step="5"></div>
+      <div><label for="c_hold">Haltezeit (min)</label><input id="c_hold" type="number" min="0" step="5"></div>
+    </div>
+    <div class="btns">
+      <button class="btn small" id="c_fromPlan">Aus Brennplan</button>
+      <button class="btn small" id="c_fromLive">Letzter Live-Messwert</button>
+    </div>
+    <div class="hint">Kegel messen die Wärmearbeit (Temperatur und Zeit), nicht nur die Temperatur. Wer langsamer heizt oder hält, bringt einen Kegel schon bei niedrigerer Temperatur zum Fallen.</div>
+   </div>
+   <div class="card">
+    <h2>Kegelsatz</h2>
+    <label for="c_target">Brennkegel</label>
+    <select id="c_target"></select>
+    <div class="hint">Leitkegel (eine Stufe kälter), Brennkegel und Wächterkegel (eine Stufe heißer), so wie sie vor dem Schauloch stehen. Ziel erreicht: Brennkegel gefallen, Wächterkegel steht noch.</div>
+   </div>
+  </div>
+  <div>
+   <div class="card">
+    <h2>Blick ins Schauloch</h2>
+    <div class="kpis" id="c_kpis"></div>
+    <div id="c_pack" class="conepanel"></div>
+   </div>
+   <div class="card">
+    <h2>Alle Kegel</h2>
+    <div class="tablewrap strip" id="c_strip"></div>
+    <div class="hint">Klick auf einen Kegel setzt seine Falltemperatur. Werte: Orton-Kegel (selbststehend), Richtwerte.</div>
+    <h3>Tabelle</h3>
+    <div class="tablewrap"><table id="c_table"></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ================= Grunddaten ================= */
+const TA = 20;          // Raumtemperatur
+const MAXHEAT = 300;    // angenommene Maximal-Heizrate bei "max" (°C/h)
+const THK = [3, 6, 10, 15, 20]; // Stützstellen Wandstärke (mm)
+
+const CLAYS = {
+  steingut:  {name:'Steingut',  min:1000, max:1100, schrueh:950},
+  steinzeug: {name:'Steinzeug', min:1180, max:1300, schrueh:930},
+};
+
+const GLAZES = [
+  {id:'sg_trans',   clay:'steingut',  name:'Transparent glänzend', min:1020,max:1080,def:1050,hold:10,final:80,cool:'none'},
+  {id:'sg_color',   clay:'steingut',  name:'Farbige Glanzglasur', min:1020,max:1080,def:1060,hold:10,final:80,cool:'none'},
+  {id:'sg_matt',    clay:'steingut',  name:'Mattglasur', min:1040,max:1080,def:1060,hold:15,final:80,cool:'matt'},
+  {id:'sg_majolika',clay:'steingut',  name:'Majolika / Zinnglasur (weiß deckend)', min:1000,max:1060,def:1040,hold:15,final:80,cool:'none'},
+  {id:'sg_effekt',  clay:'steingut',  name:'Effekt- / Reaktivglasur', min:1040,max:1080,def:1060,hold:20,final:60,cool:'slow'},
+  {id:'sg_raku',    clay:'steingut',  name:'Fritte / Niedrigbrand-Engobe', min:960,max:1040,def:1000,hold:10,final:80,cool:'none'},
+  {id:'sz_trans',   clay:'steinzeug', name:'Transparent', min:1220,max:1280,def:1240,hold:10,final:60,cool:'none'},
+  {id:'sz_color',   clay:'steinzeug', name:'Farbige Glanzglasur', min:1220,max:1260,def:1240,hold:15,final:60,cool:'none'},
+  {id:'sz_matt',    clay:'steinzeug', name:'Mattglasur', min:1220,max:1260,def:1240,hold:15,final:60,cool:'matt'},
+  {id:'sz_seladon', clay:'steinzeug', name:'Seladon', min:1240,max:1290,def:1260,hold:20,final:50,cool:'none',
+     hint:'Seladon entwickelt sein typisches Grün am besten reduzierend. Im Elektroofen (oxidierend) fallen die Töne heller/gelblicher aus.'},
+  {id:'sz_tenmoku', clay:'steinzeug', name:'Tenmoku / Eisenglasur', min:1240,max:1290,def:1260,hold:15,final:50,cool:'slow',
+     hint:'Gebremstes Abkühlen fördert Eisenkristalle und satte Brauntöne.'},
+  {id:'sz_asche',   clay:'steinzeug', name:'Ascheglasur', min:1250,max:1300,def:1270,hold:20,final:50,cool:'none'},
+  {id:'sz_effekt',  clay:'steinzeug', name:'Effekt- / Reaktivglasur', min:1220,max:1260,def:1240,hold:20,final:50,cool:'slow',
+     hint:'Effektglasuren laufen stark – Ware auf Unterlage (Brennplatte/Keks) stellen.'},
+  {id:'sz_kristall',clay:'steinzeug', name:'Kristallglasur', min:1240,max:1290,def:1260,hold:10,final:60,cool:'kristall',
+     hint:'Kristallglasur läuft extrem – unbedingt Auffangschale verwenden. Kristallwachstum während der Haltezeit um 1080–1100 °C.'},
+  {id:'custom',     clay:null, name:'Eigene Glasur (Werte selbst eintragen)', min:900,max:1320,def:1060,hold:10,final:60,cool:'none'},
+];
+
+const COOL_NAMES = {none:'Ungeregelt', matt:'Langsam 1000→800 °C', slow:'Gebremst', kristall:'Kristallhaltezeit'};
+
+/* ================= Hilfsfunktionen ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v, d=NaN) => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : d; };
+const r5 = v => Math.round(v/5)*5;
+function interpT(x, arr){
+  if (x <= THK[0]) return arr[0];
+  for (let i=1;i<THK.length;i++) if (x <= THK[i]) { const f=(x-THK[i-1])/(THK[i]-THK[i-1]); return arr[i-1]+f*(arr[i]-arr[i-1]); }
+  // über 20 mm weiter abnehmend (konservativ)
+  const last = arr[arr.length-1], prev = arr[arr.length-2];
+  const ext = last + (x-THK[THK.length-1])/5*(last-prev);
+  return (last < prev) ? Math.max(ext, last*0.6) : Math.min(ext, last*1.6);
+}
+function fmtDur(h){
+  if (!isFinite(h)) return '–';
+  const neg = h < 0; h = Math.abs(h);
+  let hh = Math.floor(h), mm = Math.round((h-hh)*60);
+  if (mm===60){hh++;mm=0;}
+  return (neg?'−':'') + hh + ':' + String(mm).padStart(2,'0') + ' h';
+}
+const pad2 = n => String(n).padStart(2,'0');
+function fmtClock(ms, withDay){
+  const d = new Date(ms);
+  const t = pad2(d.getHours())+':'+pad2(d.getMinutes());
+  if (!withDay) return t;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const dd = new Date(ms); dd.setHours(0,0,0,0);
+  const diff = Math.round((dd-today)/864e5);
+  const day = diff===0?'heute':diff===1?'morgen':diff===-1?'gestern':(pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.');
+  return day+' '+t;
+}
+function toLocalInput(ms){ const d=new Date(ms); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T'+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+const planStart = p => isFinite(num(p && p.startTemp)) ? num(p.startTemp) : TA;
+const isMaxRate = r => String(r).trim().toLowerCase()==='max' || !(num(r,0)>0);
+function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+
+/* ================= Einstellungen ================= */
+const settings = Object.assign({tau:4.5, open:80, power:3500, price:0.35}, load('bp_settings', {}));
+function syncSettingsInputs(){
+  $$('.s_tau').forEach(e => e.value = String(settings.tau));
+  $$('.s_open').forEach(e => e.value = settings.open);
+  $$('.s_power').forEach(e => e.value = settings.power);
+  $$('.s_price').forEach(e => e.value = settings.price);
+}
+$$('.s_tau').forEach(e => e.addEventListener('change', () => { settings.tau = num(e.value,4.5); store('bp_settings',settings); syncSettingsInputs(); renderPlanResults(); renderLive(); }));
+$$('.s_open').forEach(e => e.addEventListener('input', () => { const v=num(e.value); if (v>=30){ settings.open=v; store('bp_settings',settings); $$('.s_open').forEach(o=>{ if(o!==e) o.value=v; }); renderPlanResults(); renderLive(); } }));
+['power','price'].forEach(k => $$('.s_'+k).forEach(e => e.addEventListener('input', () => {
+  const v = num(e.value); if (!(v >= 0) || (k==='power' && v < 500)) return;
+  settings[k] = v; store('bp_settings', settings);
+  $$('.s_'+k).forEach(o => { if (o !== e) o.value = v; });
+  renderPlanResults(); renderLive();
+})));
+
+/* ================= Plan erzeugen ================= */
+function generate(p){
+  const segs = [], notes = [], msgs = [];
+  const I = arr => r5(interpT(p.mm, arr));
+  const add = (rate, target, hold, note) => segs.push({rate, target:Math.round(target), hold:Math.max(0,Math.round(hold)), note});
+  const clay = CLAYS[p.clay];
+  let E;
+
+  if (p.fire==='schrueh' || p.fire==='einbrand'){
+    const hold = I([0,15,30,60,90]) + (p.moist ? I([30,60,90,120,150]) : 0);
+    add(I([100,80,60,45,30]), 120, hold, 'Restwasser schonend austreiben – zu schnell erzeugt Dampfdruck (Risse, Abplatzer, „Explosionen“).');
+    add(I([120,100,80,60,45]), 600, 0, 'Chemisch gebundenes Wasser (450–600 °C), Ausbrennen organischer Bestandteile, Quarzsprung bei 573 °C.');
+  }
+
+  if (p.fire==='schrueh'){
+    E = p.schrueh;
+    add(I([180,150,120,100,80]), E, I([10,15,20,30,45]), 'Schrühtemperatur – Scherben wird fest, bleibt saugfähig für die Glasur.');
+    notes.push('Schrühbrand: Ware darf sich berühren und gestapelt werden (keine Glasur).');
+    if (E > clay.max) msgs.push(['err', `Schrühtemperatur ${E} °C liegt über dem Brennbereich des Tons (max. ${clay.max} °C).`]);
+    if (p.clay==='steinzeug' && E > 1000) msgs.push(['warn','Schrühen über 1000 °C macht Steinzeug wenig saugfähig – Glasur haftet schlechter.']);
+    if (E < 850) msgs.push(['warn','Unter ca. 850 °C ist der Scherben noch sehr weich und kann beim Glasieren zerfallen.']);
+  } else {
+    E = p.end;
+    if (p.fire==='glasur'){
+      if (p.glazeWet) add(100, 100, 30, 'Feuchte Glasur langsam abtrocknen lassen.');
+      add(I([180,150,120,100,80]), 600, 0, 'Gleichmäßiges Durchwärmen bis über den Quarzsprung (573 °C).');
+    }
+    add(I([250,220,180,150,120]), Math.max(650, E-100), 0, 'Zügig durch den mittleren Bereich – hier passiert wenig, spart Zeit und Energie.');
+    add(p.final, E, p.hold + I([0,0,5,10,15]), 'Langsame Endphase + Haltezeit: Glasur schmilzt vollständig aus, Blasen und Nadelstiche heilen.');
+
+    // Abkühlung
+    if (p.cool==='matt'){
+      const a = Math.min(1000, E-50);
+      add('max', a, 0, 'Ungeregelt abkühlen.');
+      add(60, 800, 0, 'Langsames Abkühlen 1000→800 °C – Mikrokristalle bilden die matte Oberfläche.');
+    } else if (p.cool==='slow'){
+      add('max', E-150, 0, 'Ungeregelt abkühlen.');
+      add(80, E-350, 0, 'Gebremstes Abkühlen – Effekte, Farbtiefe und Kristallbildung entwickeln sich.');
+    } else if (p.cool==='kristall'){
+      const k = E > 1150 ? 1090 : E-150;
+      add('max', k, 180, 'Schnell auf Kristalltemperatur fallen lassen und halten – Kristalle wachsen.');
+    }
+
+    // Prüfungen
+    const g = GLAZES.find(x => x.id===p.glaze);
+    if (g && g.id!=='custom'){
+      if (E < g.min || E > g.max) msgs.push(['warn', `Endtemperatur ${E} °C liegt außerhalb des üblichen Bereichs der Glasur (${g.min}–${g.max} °C).`]);
+      if (g.clay && g.clay!==p.clay) msgs.push(['warn', `Diese Glasur ist für ${CLAYS[g.clay].name} gedacht, gewählt ist ${clay.name}.`]);
+      if (g.hint) notes.push(g.hint);
+    }
+    if (E > p.cmax) msgs.push(['err', `Endtemperatur ${E} °C liegt über dem Brennbereich des Tons (max. ${p.cmax} °C) – Ware kann sich verformen, aufblähen oder schmelzen!`]);
+    if (p.clay==='steinzeug' && E < p.cmin) msgs.push(['warn', `Unter ${p.cmin} °C sintert Steinzeug nicht dicht – Scherben bleibt porös (nicht wasserdicht/frostfest).`]);
+    if (p.clay==='steingut' && E < p.cmin - 60) msgs.push(['warn', 'Sehr niedrige Temperatur – Scherben bleibt weich, Glasur reift evtl. nicht aus.']);
+    notes.push('Glasurbrand: Glasierte Teile dürfen sich nicht berühren, Standflächen glasurfrei halten (ca. 5 mm).');
+    if (p.fire==='einbrand') notes.push('Einbrand: Die Glasur muss für den Rohbrand geeignet sein (rohglasurfähig). Ware vollständig trocken einsetzen.');
+  }
+
+  // Quarzsprung beim Abkühlen bei dicker Ware
+  const lastT = segs[segs.length-1].target;
+  if (p.mm >= 12 && lastT > 650){
+    add('max', 650, 0, 'Ungeregelt abkühlen.');
+    add(I([100,100,80,60,50]), 500, 0, 'Quarzsprung beim Abkühlen (573 °C): langsam, damit dicke Wände keine Kühlrisse bekommen.');
+  }
+
+  if (p.mm > 25) msgs.push(['warn','Sehr dicke Wand (> 25 mm): Plan ist konservativ, für Massivteile ggf. noch langsamer brennen und vorher gründlich trocknen.']);
+  if (p.mm >= 15) notes.push('Dicke Ware: Ofen nicht zu dicht packen und erst unter ca. 60 °C öffnen.');
+  notes.push('Wandstärke ' + p.mm + ' mm → Heizraten bis 600 °C: ' + segs.filter(s=>s.target<=600 && !isMaxRate(s.rate)).map(s=>s.rate+' °C/h').join(', ') + '.');
+  notes.push('Die Werte sind bewährte Richtwerte. Angaben des Ton- und Glasurherstellers haben immer Vorrang.');
+
+  const g = GLAZES.find(x => x.id===p.glaze);
+  const name = p.fire==='schrueh'
+    ? `Schrühbrand ${clay.name} ${p.mm} mm – ${E} °C`
+    : `${p.fire==='einbrand'?'Einbrand':'Glasurbrand'} ${clay.name} ${p.mm} mm – ${g ? g.name : 'Glasur'} ${E} °C`;
+  return {name, segments:segs, notes, msgs};
+}
+
+/* ================= Temperaturprofil berechnen ================= */
+const natCool = (T1, T2, tau) => (T2 <= TA+0.5) ? Infinity : tau*Math.log((T1-TA)/(T2-TA));
+const coolT = (T1, t, tau) => TA + (T1-TA)*Math.exp(-t/tau);
+
+function buildProfile(plan, startTemp, tau, openTemp){
+  let t = 0, T = startTemp;
+  const pts = [[0,T]], segs = [];
+  plan.segments.forEach((s, i) => {
+    const tgt = num(s.target, T), t0 = t, T0 = T, max = isMaxRate(s.rate);
+    if (tgt > T){
+      t += (tgt-T)/(max ? MAXHEAT : num(s.rate)); pts.push([t,tgt]);
+    } else if (tgt < T){
+      const nat = natCool(T, tgt, tau);
+      const ctrl = max ? 0 : (T-tgt)/num(s.rate);
+      if (!max && ctrl >= nat){ t += ctrl; pts.push([t,tgt]); }
+      else {
+        const dur = Math.min(nat, 96), n = 24;
+        for (let k=1;k<=n;k++){ const tt = dur*k/n; pts.push([t+tt, Math.max(tgt, coolT(T,tt,tau))]); }
+        t += dur;
+      }
+    }
+    const tr = t;
+    T = tgt;
+    const hold = Math.max(0, num(s.hold,0));
+    if (hold > 0){ t += hold/60; pts.push([t,T]); }
+    segs.push({i, t0, tr, t1:t, T0, T1:T, max, rate:s.rate, hold, natural: tgt<T0 && (max || !(t-t0 >= (T0-tgt)/num(s.rate)-1e-9))});
+  });
+  const progEnd = t, cool = [[t,T]];
+  let openTime = progEnd;
+  if (T > openTemp){
+    const dur = natCool(T, openTemp, tau), n = 30;
+    openTime = progEnd + dur;
+    for (let k=1;k<=n;k++){ const tt = dur*k/n; cool.push([t+tt, coolT(T,tt,tau)]); }
+  }
+  let peakT = -Infinity, peakTime = 0;
+  pts.forEach(([x,y]) => { if (y > peakT + 1e-9){ peakT = y; peakTime = x; } });
+  return {pts, segs, progEnd, cool, openTime, peakT, peakTime, startTemp};
+}
+function valueAt(pts, x){
+  if (!pts.length || x < pts[0][0] - 1e-9 || x > pts[pts.length-1][0] + 1e-9) return null;
+  for (let i=1;i<pts.length;i++){
+    if (x <= pts[i][0]){
+      const [x0,y0] = pts[i-1], [x1,y1] = pts[i];
+      return x1===x0 ? y1 : y0 + (x-x0)/(x1-x0)*(y1-y0);
+    }
+  }
+  return pts[pts.length-1][1];
+}
+// Erster Zeitpunkt in der Aufheizphase, an dem der Plan die Temperatur T erreicht
+function firstTimeAt(prof, T){
+  const p = prof.pts;
+  if (T <= p[0][1]) return 0;
+  for (let i=1;i<p.length;i++){
+    const [x0,y0] = p[i-1], [x1,y1] = p[i];
+    if (x0 > prof.peakTime + 1e-9) break;
+    if (y1 > y0 && T >= y0 && T <= y1) return x0 + (T-y0)/(y1-y0)*(x1-x0);
+  }
+  return null;
+}
+
+/* ================= Stromverbrauch (Modell) =================
+   Heizleistung = Wärmeverlust + Aufheizen der Masse, begrenzt auf die Max-Leistung.
+   - Wärmekapazität Ofen+Ware C [Wh/K]: leerer Ofen schafft unten ca. 350 °C/h → C = P/350
+   - Wärmeverlust k [W/K]: bei ca. 1270 °C gehen ca. 60 % der Leistung als Verlust weg → k = 0,6·P/1250
+   Grobe Schätzung (±30 %), je nach Ofengröße, Isolierung und Beladung. */
+const fmtKwh = v => (isFinite(v) ? v.toLocaleString('de-DE', {maximumFractionDigits: v < 10 ? 1 : 0}) : '–') + ' kWh';
+const fmtEur = v => v.toLocaleString('de-DE', {style:'currency', currency:'EUR'});
+function energyOf(prof){
+  const P = settings.power, C = P/350, k = 0.6*P/1250;
+  const segE = prof.segs.map(() => 0), cum = [[0,0]], short = {};
+  let total = 0;
+  const p = prof.pts;
+  for (let i=1;i<p.length;i++){
+    const [x0,y0] = p[i-1], [x1,y1] = p[i], dt = x1-x0;
+    if (dt <= 0) continue;
+    const rate = (y1-y0)/dt, n = 8;
+    let e = 0;
+    for (let m=0;m<n;m++){
+      const T = y0 + (y1-y0)*(m+0.5)/n;
+      e += Math.min(P, Math.max(0, k*(T-TA) + C*rate)) * dt/n;   // Wh
+    }
+    const mid = (x0+x1)/2;
+    const sg = prof.segs.find(s => mid >= s.t0 - 1e-9 && mid <= s.t1 + 1e-9);
+    if (sg) segE[sg.i] += e/1000;
+    total += e/1000;
+    cum.push([x1, total]);
+    // Schafft der Ofen die Rate?
+    if (sg && !sg.max && rate > 0 && k*(y1-TA) + C*rate > P && !short[sg.i]){
+      short[sg.i] = {i:sg.i, rate:Math.round(rate), from:Math.max(y0, Math.round(TA + (P - C*rate)/k)), T1:Math.round(y1), ach:Math.round((P - k*(y1-TA))/C)};
+    }
+  }
+  return {segE, total, cum, short:Object.values(short), cumAt:t => t <= 0 ? 0 : (valueAt(cum, Math.min(t, cum[cum.length-1][0])) || 0)};
+}
+function shortMsgs(en){
+  return en.short.map(s => ['warn', s.ach > 5
+    ? `Segment ${s.i+1}: Mit ${settings.power} W schafft der Ofen ${s.rate} °C/h nur bis ca. ${Math.round(s.from/10)*10} °C, bei ${s.T1} °C nur noch etwa ${s.ach} °C/h – der Brand dauert länger als geplant.`
+    : `Segment ${s.i+1}: Mit ${settings.power} W erreicht der Ofen ${s.T1} °C vermutlich nicht oder nur sehr langsam.`]);
+}
+
+/* ================= Diagramm (SVG) ================= */
+function niceStep(range){
+  for (const s of [0.25,0.5,1,2,3,4,6,8,12,24,48]) if (range/s <= 10) return s;
+  return 96;
+}
+function drawChart(el, cfg){
+  const W = Math.max(300, el.clientWidth || 700), H = cfg.height || (W < 560 ? 260 : 340);
+  const L = 50, R = 14, T = 12, B = 34;
+  const xMin = cfg.xMin, xMax = cfg.xMax > xMin ? cfg.xMax : xMin+1, yMax = cfg.yMax;
+  const sx = x => L + (x-xMin)/(xMax-xMin)*(W-L-R);
+  const sy = y => T + (1 - y/yMax)*(H-T-B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Temperaturkurve">`;
+  s += `<defs><clipPath id="clip_${el.id}"><rect x="${L}" y="${T-2}" width="${W-L-R}" height="${H-T-B+4}"/></clipPath></defs>`;
+  const ystep = yMax > 800 ? 200 : 100;
+  for (let y=0;y<=yMax+1e-9;y+=ystep){
+    s += `<line x1="${L}" x2="${W-R}" y1="${sy(y)}" y2="${sy(y)}" style="stroke:var(--clay-200);stroke-width:1.5;stroke-dasharray:2 6;stroke-linecap:round"/>`;
+    s += `<text x="${L-6}" y="${sy(y)+4}" text-anchor="end" style="fill:var(--ink-muted);font:600 12px var(--font-sans);font-variant-numeric:tabular-nums">${y}</text>`;
+  }
+  s += `<text x="12" y="${T+(H-T-B)/2}" transform="rotate(-90 12 ${T+(H-T-B)/2})" text-anchor="middle" style="fill:var(--ink-muted);font:600 12px var(--font-sans);font-variant-numeric:tabular-nums">°C</text>`;
+  const step = niceStep(xMax-xMin), off = cfg.xOffset || 0;
+  const first = Math.ceil((xMin+off)/step - 1e-9)*step - off;
+  for (let x=first;x<=xMax+1e-9;x+=step){
+    s += `<line x1="${sx(x)}" x2="${sx(x)}" y1="${T}" y2="${H-B}" style="stroke:var(--clay-200);stroke-width:1.5;stroke-dasharray:2 6;stroke-linecap:round"/>`;
+    s += `<text x="${sx(x)}" y="${H-B+16}" text-anchor="middle" style="fill:var(--ink-muted);font:600 12px var(--font-sans);font-variant-numeric:tabular-nums">${cfg.xFmt(x)}</text>`;
+  }
+  s += `<line x1="${L}" x2="${W-R}" y1="${sy(0)}" y2="${sy(0)}" style="stroke:var(--clay-400);stroke-width:1.5"/>`;
+  // Quarzsprung (573 °C) als Referenzlinie
+  if (yMax >= 600){
+    const qy = sy(573);
+    s += `<rect x="${L}" y="${sy(600)}" width="${W-L-R}" height="${sy(550)-sy(600)}" style="fill:var(--ochre);opacity:.09"/>`;
+    s += `<line x1="${L}" x2="${W-R}" y1="${qy}" y2="${qy}" style="stroke:var(--ochre);stroke-width:1.5;stroke-dasharray:5 4"/>`;
+    s += `<text x="${W-R-4}" y="${qy-6}" text-anchor="end" style="fill:var(--ochre-ink);font:600 18px var(--font-hand)">Quarzsprung 573 °C</text>`;
+  }
+  s += `<g clip-path="url(#clip_${el.id})">`;
+  (cfg.bands||[]).forEach(b => {
+    s += `<rect x="${sx(b.x0)}" y="${T}" width="${Math.max(0,sx(b.x1)-sx(b.x0))}" height="${H-T-B}" style="fill:${b.color};opacity:${b.opacity||.08}"/>`;
+  });
+  cfg.series.forEach(sr => {
+    if (sr.hidden || !sr.pts || sr.pts.length < 2) return;
+    const d = sr.pts.map((p,i) => (i?'L':'M') + sx(p[0]).toFixed(1) + ' ' + sy(p[1]).toFixed(1)).join(' ');
+    s += `<path d="${d}" fill="none" style="stroke:${sr.color};stroke-width:${sr.w||2.5};${sr.dash?'stroke-dasharray:'+(sr.dashArr||'7 6')+';':''}stroke-linejoin:round;stroke-linecap:round"/>`;
+  });
+  (cfg.notes||[]).forEach(n => {
+    s += `<text x="${sx(n.x) + (n.anchor==='end' ? -8 : n.anchor==='start' ? 8 : 0)}" y="${Math.max(T+14, sy(n.y)-8)}" text-anchor="${n.anchor||'middle'}" style="fill:var(--ink);font:600 19px var(--font-hand)">${esc(n.text)}</text>`;
+  });
+  (cfg.vlines||[]).forEach(v => {
+    if (v.x < xMin || v.x > xMax) return;
+    s += `<line x1="${sx(v.x)}" x2="${sx(v.x)}" y1="${T}" y2="${H-B}" style="stroke:${v.color};stroke-width:1.5;stroke-dasharray:3 5"/>`;
+    if (v.y != null) s += `<circle class="og-halo" cx="${sx(v.x)}" cy="${sy(v.y)}" r="9" style="fill:${v.color};opacity:.22"/><circle cx="${sx(v.x)}" cy="${sy(v.y)}" r="5" style="fill:${v.color};stroke:var(--clay-0);stroke-width:2"/>`;
+    if (v.label) s += `<text x="${sx(v.x)+6}" y="${H-B-8}" style="fill:var(--ink);font:600 19px var(--font-hand)">${esc(v.label)}</text>`;
+  });
+  (cfg.dots||[]).forEach(d => {
+    s += `<circle cx="${sx(d.x)}" cy="${sy(d.y)}" r="4.5" style="fill:${d.color};stroke:var(--clay-0);stroke-width:2"/>`;
+  });
+  s += `</g>`;
+  s += `<line id="hv_${el.id}" y1="${T}" y2="${H-B}" style="stroke:var(--ink-muted);stroke-dasharray:3 4;display:none"/>`;
+  s += `<rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" class="hoverzone"/>`;
+  s += `</svg><div class="tip"></div>`;
+  el.innerHTML = s;
+
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), hv = el.querySelector('#hv_'+el.id);
+  const zone = el.querySelector('.hoverzone');
+  const move = e => {
+    const rect = svg.getBoundingClientRect();
+    const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+    const px = (cx - rect.left) * (W/rect.width);
+    const x = xMin + (px-L)/(W-L-R)*(xMax-xMin);
+    if (x < xMin || x > xMax){ tip.style.display='none'; hv.style.display='none'; return; }
+    const lines = [];
+    cfg.series.forEach(sr => { if (!sr.label) return; const v = valueAt(sr.pts, x); if (v!=null) lines.push(`<span style="color:${sr.tipColor||sr.color}">●</span> ${sr.label}: <b>${Math.round(v)}&#8239;°C</b>`); });
+    if (!lines.length){ tip.style.display='none'; hv.style.display='none'; return; }
+    hv.setAttribute('x1', px); hv.setAttribute('x2', px); hv.style.display='';
+    tip.innerHTML = `<div style="color:var(--muted)">${cfg.xFmt(x, true)}</div>` + lines.join('<br>');
+    tip.style.display = 'block';
+    const left = px*(rect.width/W);
+    tip.style.left = (left + 14 + tip.offsetWidth > rect.width ? left - tip.offsetWidth - 14 : left + 14) + 'px';
+    tip.style.top = '18px';
+  };
+  zone.addEventListener('mousemove', move);
+  zone.addEventListener('touchmove', move, {passive:true});
+  zone.addEventListener('mouseleave', () => { tip.style.display='none'; hv.style.display='none'; });
+}
+const yMaxFor = v => Math.max(200, Math.ceil((v+60)/100)*100);
+// Soll-Kurve nach Ofenglut-Regeln: Aufheizen terra, Haltezeit ocker (dick), Abkühlen holunder gestrichelt
+function curveSeries(prof, label='Soll', withCool=true){
+  const out = [{pts:prof.pts, hidden:true, label, color:'var(--terra)'}];
+  const cut = (a, b) => { const r = prof.pts.filter(p => p[0] >= a - 1e-9 && p[0] <= b + 1e-9); const va = valueAt(prof.pts, a), vb = valueAt(prof.pts, b);
+    if (!r.length || r[0][0] > a + 1e-9) r.unshift([a, va]); if (r[r.length-1][0] < b - 1e-9) r.push([b, vb]); return r; };
+  prof.segs.forEach(sg => {
+    if (sg.tr > sg.t0) out.push(sg.T1 >= sg.T0 ? {pts:cut(sg.t0, sg.tr), color:'var(--terra)', w:3} : {pts:cut(sg.t0, sg.tr), color:'var(--plum)', w:3, dash:true});
+    if (sg.t1 > sg.tr) out.push({pts:cut(sg.tr, sg.t1), color:'var(--ochre)', w:5});
+  });
+  if (withCool) out.push({pts:prof.cool, color:'var(--plum)', dash:true, w:2, dashArr:'3 6', label:'Abkühlung', tipColor:'var(--plum)'});
+  return out;
+}
+// Zieltemperaturen in Handschrift an den Knicken (zu nah beieinander → zusammengefasst)
+function kneeNotes(prof, xSpan){
+  const notes = [];
+  prof.segs.forEach(sg => {
+    if (sg.T1 === sg.T0) return;
+    const n = {x:sg.tr, y:sg.T1, text:Math.round(sg.T1)+'°', anchor: sg.T1 > sg.T0 ? 'end' : 'start'};
+    const prev = notes[notes.length-1];
+    if (prev && n.x - prev.x < xSpan*0.12){ if (n.y > prev.y) notes[notes.length-1] = n; return; }
+    notes.push(n);
+  });
+  return notes;
+}
+
+
+/* ================= Orton-Kegel ================= */
+// Orton, selbststehende Kegel: Falltemperatur (°C) bei 60 und 150 °C/h in den letzten 100 °C
+const CONES = [
+  ['022',586,590],['021',600,617],['020',626,638],['019',678,695],['018',715,734],['017',738,763],
+  ['016',772,796],['015',791,818],['014',807,838],['013',837,861],['012',861,882],['011',875,894],
+  ['010',903,915],['09',920,930],['08',942,956],['07',976,987],['06',998,1013],['05½',1015,1025],
+  ['05',1031,1044],['04',1063,1077],['03',1086,1104],['02',1102,1122],['01',1119,1138],
+  ['1',1137,1154],['2',1142,1164],['3',1152,1170],['4',1162,1183],['5',1186,1207],['5½',1203,1225],
+  ['6',1222,1243],['7',1239,1257],['8',1249,1271],['9',1260,1280],['10',1285,1305],['11',1294,1315],
+  ['12',1306,1326],['13',1321,1346],
+];
+const CONE_USE = [
+  [0,11,'Lüster, Aufglasur, Dekor'],[12,16,'Niedrigbrand, Raku, Schrühbrand'],
+  [17,22,'Steingut-Glasur, Schrühbrand'],[23,26,'Steingut hoch / Steinzeug niedrig'],
+  [27,30,'Steinzeug mittel'],[31,33,'Steinzeug hoch'],[34,36,'Porzellan'],
+];
+const coneUse = i => (CONE_USE.find(([a,b]) => i>=a && i<=b) || [0,0,''])[2];
+// Haltezeit wirkt wie langsameres Heizen: Zeit in den letzten 100 °C wird länger
+const effRate = (rate, hold) => 100 / (100/Math.max(5, rate||60) + (hold||0)/60);
+function coneTemp(c, rate){
+  const f = Math.max(-0.7, Math.min(1.6, Math.log(rate/60)/Math.log(2.5)));
+  return c[1] + (c[2]-c[1])*f;
+}
+function coneAt(T, rate){
+  let i = -1;
+  CONES.forEach((c, k) => { if (coneTemp(c, rate) <= T + 0.5) i = k; });
+  const r = {i, c:CONES[i]||null, next:CONES[i+1]||null, frac:0};
+  if (r.next){ const a = r.c ? coneTemp(r.c, rate) : coneTemp(r.next, rate)-30, b = coneTemp(r.next, rate); r.frac = Math.max(0, Math.min(1, (T-a)/(b-a))); }
+  return r;
+}
+const coneName = r => r.c ? 'Kegel ' + r.c[0] : 'unter Kegel 022';
+// Kegel eines Plans: Rate und Haltezeit des Segments, das die Höchsttemperatur erreicht
+function planCone(prof){
+  const sg = prof.segs.filter(s => s.T1 > s.T0 && Math.abs(s.T1 - prof.peakT) < 0.5).pop();
+  if (!sg) return null;
+  const rate = sg.max ? MAXHEAT : (sg.natural ? 300 : num(sg.rate, 60));
+  const hold = prof.segs.filter(s => s.i >= sg.i && Math.abs(s.T1 - prof.peakT) < 0.5).reduce((a, s) => a + (s.hold||0), 0);
+  const eff = effRate(rate, hold);
+  return Object.assign(coneAt(prof.peakT, eff), {rate, hold, eff, T:prof.peakT});
+}
+const coneSub = pc => `${Math.round(pc.rate)} °C/h${pc.hold ? ' + ' + pc.hold + ' min halten' : ''}` +
+  (pc.next ? ` · ${pc.next[0]} bei ${Math.round(coneTemp(pc.next, pc.eff))} °C` : '');
+
+// Glühfarbe des Ofeninnenraums
+const GLOW = [[20,'#2b2522'],[450,'#2c1a15'],[550,'#4a1208'],[650,'#7a1a0a'],[750,'#a8260c'],[850,'#cf4113'],
+              [950,'#e8681e'],[1050,'#f3922e'],[1150,'#f8b84a'],[1250,'#fbd977'],[1350,'#fdf0b8'],[1450,'#fffbe8']];
+function mixHex(a, b, f){
+  const pa = [1,3,5].map(i => parseInt(a.substr(i,2),16)), pb = [1,3,5].map(i => parseInt(b.substr(i,2),16));
+  return '#' + pa.map((v,i) => Math.round(v + (pb[i]-v)*f).toString(16).padStart(2,'0')).join('');
+}
+function glow(T){
+  if (T <= GLOW[0][0]) return GLOW[0][1];
+  for (let i=1;i<GLOW.length;i++) if (T <= GLOW[i][0]) return mixHex(GLOW[i-1][1], GLOW[i][1], (T-GLOW[i-1][0])/(GLOW[i][0]-GLOW[i-1][0]));
+  return GLOW[GLOW.length-1][1];
+}
+const lum = h => { const [r,g,b] = [1,3,5].map(i => parseInt(h.substr(i,2),16)/255); return .2126*r+.7152*g+.0722*b; };
+
+// Biegung 0 (steht) … 1 (Spitze auf Höhe der Basis = gefallen)
+const coneBend = (T, c, rate) => Math.pow(Math.max(0, Math.min(1, (T - (coneTemp(c, rate) - 35)) / 35)), 1.4);
+const CONE_TILT = 8 * Math.PI/180;
+function coneCenter(len, theta, n=28){
+  const pts = [[0,0,CONE_TILT]]; let x=0, y=0;
+  for (let k=1;k<=n;k++){
+    const sm = (k-.5)/n, a = CONE_TILT + theta*Math.max(0,(sm-0.1)/0.9);
+    x += Math.sin(a)*len/n; y -= Math.cos(a)*len/n; pts.push([x,y,a]);
+  }
+  return pts;
+}
+const CONE_THMAX = (() => { // Biegewinkel, bei dem die Spitze die Basishöhe erreicht
+  let lo = 0, hi = 6;
+  for (let k=0;k<40;k++){ const m=(lo+hi)/2, p=coneCenter(1,m); if (p[p.length-1][1] < 0) lo=m; else hi=m; }
+  return lo;
+})();
+function conePath(bx, by, len, w0, bend){
+  const pts = coneCenter(len, bend*CONE_THMAX), n = pts.length-1;
+  const L = [], R = [];
+  pts.forEach(([x,y,a], k) => {
+    const w = (w0*(1-k/n) + w0*0.16*(k/n))/2, nx = Math.cos(a), ny = Math.sin(a);
+    L.push([bx+x-nx*w, by+y-ny*w]); R.push([bx+x+nx*w, by+y+ny*w]);
+  });
+  return 'M' + L.map(p => p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L') + ' L' + R.reverse().map(p => p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L') + ' Z';
+}
+const CONE_FILL = '#efe4d2', CONE_LINE = '#6a5646';
+
+
+/* ================= Editor ================= */
+let editor = load('bp_editor', null);
+function defaultForm(){
+  return {clay:'steinzeug', mm:8, fire:'glasur', moist:false, schrueh:930, cmin:1180, cmax:1300,
+          glaze:'sz_trans', end:1240, hold:10, final:60, cool:'none', glazeWet:false};
+}
+if (!editor){ const f = defaultForm(); editor = {form:f, plan:generate(f)}; }
+
+function fillGlazeSelect(){
+  const sel = $('#f_glaze');
+  const grp = (label, list) => `<optgroup label="${label}">` + list.map(g => { const e = effRate(g.final, g.hold); return `<option value="${g.id}">${esc(g.name)} (${g.min}–${g.max} °C, Kegel ${coneAt(g.min, e).c ? coneAt(g.min, e).c[0] : '<022'}–${coneAt(g.max, e).c ? coneAt(g.max, e).c[0] : '<022'})</option>`; }).join('') + '</optgroup>';
+  sel.innerHTML = grp('Steingut-Glasuren', GLAZES.filter(g=>g.clay==='steingut'))
+                + grp('Steinzeug-Glasuren', GLAZES.filter(g=>g.clay==='steinzeug'))
+                + `<optgroup label="Sonstige"><option value="custom">Eigene Glasur (Werte selbst eintragen)</option></optgroup>`;
+}
+function formToInputs(){
+  const f = editor.form;
+  $('#f_clay').value = f.clay; $('#f_mm').value = f.mm; $('#f_fire').value = f.fire;
+  $('#f_moist').checked = !!f.moist; $('#f_schrueh').value = f.schrueh;
+  $('#f_cmin').value = f.cmin; $('#f_cmax').value = f.cmax;
+  $('#f_glaze').value = f.glaze; $('#f_end').value = f.end; $('#f_hold').value = f.hold;
+  $('#f_final').value = f.final; $('#f_cool').value = f.cool; $('#f_glazewet').checked = !!f.glazeWet;
+  updateVisibility();
+}
+function inputsToForm(){
+  const f = editor.form;
+  f.clay = $('#f_clay').value; f.mm = Math.max(1, num($('#f_mm').value, 8)); f.fire = $('#f_fire').value;
+  f.moist = $('#f_moist').checked; f.schrueh = num($('#f_schrueh').value, CLAYS[f.clay].schrueh);
+  f.cmin = num($('#f_cmin').value, CLAYS[f.clay].min); f.cmax = num($('#f_cmax').value, CLAYS[f.clay].max);
+  f.glaze = $('#f_glaze').value; f.end = num($('#f_end').value, 1050); f.hold = Math.max(0, num($('#f_hold').value, 10));
+  f.final = Math.max(10, num($('#f_final').value, 60)); f.cool = $('#f_cool').value; f.glazeWet = $('#f_glazewet').checked;
+}
+function updateVisibility(){
+  const fire = $('#f_fire').value;
+  $('#box_glaze').classList.toggle('hidden', fire==='schrueh');
+  $('#box_schrueh').classList.toggle('hidden', fire!=='schrueh');
+  $('#box_moist').classList.toggle('hidden', fire==='glasur');
+  $('#box_glazewet').classList.toggle('hidden', fire!=='glasur');
+  const g = GLAZES.find(x => x.id===$('#f_glaze').value);
+  $('#glazeHint').textContent = g && g.hint ? g.hint : '';
+}
+function applyGlazePreset(){
+  const g = GLAZES.find(x => x.id===$('#f_glaze').value);
+  if (!g || g.id==='custom') return;
+  $('#f_end').value = g.def; $('#f_hold').value = g.hold; $('#f_final').value = g.final; $('#f_cool').value = g.cool;
+}
+function regenerate(){
+  inputsToForm();
+  const st = editor.plan ? editor.plan.startTemp : undefined;
+  editor.plan = generate(editor.form);
+  if (st != null) editor.plan.startTemp = st;
+  saveEditor(); renderPlan();
+}
+function saveEditor(){ store('bp_editor', editor); }
+
+$('#f_clay').addEventListener('change', () => {
+  const c = CLAYS[$('#f_clay').value];
+  $('#f_cmin').value = c.min; $('#f_cmax').value = c.max; $('#f_schrueh').value = c.schrueh;
+  const g = GLAZES.find(x => x.id===$('#f_glaze').value);
+  if (g && g.clay && g.clay !== $('#f_clay').value){
+    $('#f_glaze').value = $('#f_clay').value==='steingut' ? 'sg_trans' : 'sz_trans';
+    applyGlazePreset();
+  }
+  updateVisibility(); regenerate();
+});
+$('#f_glaze').addEventListener('change', () => { applyGlazePreset(); updateVisibility(); regenerate(); });
+$('#f_fire').addEventListener('change', () => { updateVisibility(); regenerate(); });
+['#f_mm','#f_schrueh','#f_cmin','#f_cmax','#f_end','#f_hold','#f_final'].forEach(id => $(id).addEventListener('input', regenerate));
+['#f_moist','#f_glazewet','#f_cool'].forEach(id => $(id).addEventListener('change', regenerate));
+
+function renderPlan(){
+  $('#planName').value = editor.plan.name;
+  renderSegTable();
+  renderPlanResults();
+  const n = $('#planNotes');
+  n.innerHTML = (editor.plan.notes||[]).map(t => `<li>${esc(t)}</li>`).join('') || '<li>Manuell bearbeiteter Plan.</li>';
+}
+function renderSegTable(){
+  const segs = editor.plan.segments;
+  let h = `<thead><tr><th>#</th><th class="num">Rate °C/h</th><th class="num">Ziel °C</th><th class="num">Halten min</th><th class="num">Dauer</th><th class="num">Ende nach</th><th class="num">Strom</th><th>Zweck</th><th class="no-print"></th></tr></thead><tbody>`;
+  segs.forEach((s,i) => {
+    h += `<tr data-i="${i}"><td>${i+1}</td>
+      <td class="num"><input data-k="rate" value="${esc(s.rate)}" inputmode="decimal" style="width:76px" aria-label="Rate Segment ${i+1}"></td>
+      <td class="num"><input data-k="target" value="${esc(s.target)}" inputmode="numeric" style="width:76px" aria-label="Zieltemperatur Segment ${i+1}"></td>
+      <td class="num"><input data-k="hold" value="${esc(s.hold)}" inputmode="numeric" style="width:66px" aria-label="Haltezeit Segment ${i+1}"></td>
+      <td class="num" data-c="dur"></td><td class="num" data-c="end"></td><td class="num" data-c="kwh"></td>
+      <td class="note">${esc(s.note||'')}</td>
+      <td class="no-print"><button class="btn small" data-del="${i}" title="Segment löschen">✕</button></td></tr>`;
+  });
+  h += '</tbody>';
+  $('#segTable').innerHTML = h;
+}
+$('#segTable').addEventListener('input', e => {
+  const inp = e.target.closest('input'); if (!inp) return;
+  const i = +inp.closest('tr').dataset.i, k = inp.dataset.k;
+  let v = inp.value.trim();
+  if (k==='rate') v = v.toLowerCase()==='max' ? 'max' : num(v, v);
+  else v = num(v, 0);
+  editor.plan.segments[i][k] = v;
+  editor.plan.notes = []; editor.plan.msgs = [];
+  saveEditor(); renderPlanResults();
+});
+$('#segTable').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  editor.plan.segments.splice(+b.dataset.del, 1);
+  if (!editor.plan.segments.length) editor.plan.segments.push({rate:100,target:600,hold:0,note:''});
+  saveEditor(); renderPlan();
+});
+$('#addSeg').addEventListener('click', () => {
+  const s = editor.plan.segments, last = s[s.length-1];
+  s.push({rate:100, target: last ? last.target : 600, hold:0, note:'Eigenes Segment'});
+  saveEditor(); renderPlan();
+});
+$('#regen').addEventListener('click', regenerate);
+$('#planName').addEventListener('input', e => { editor.plan.name = e.target.value; saveEditor(); });
+
+function planValidation(plan){
+  const out = [];
+  plan.segments.forEach((s,i) => {
+    if (!isMaxRate(s.rate) && num(s.rate) > 600) out.push(['warn', `Segment ${i+1}: Rate ${s.rate} °C/h ist sehr hoch – schafft der Ofen kaum.`]);
+    if (String(s.rate).trim() !== 'max' && !(num(s.rate) > 0)) out.push(['warn', `Segment ${i+1}: ungültige Rate – wird als „max“ behandelt.`]);
+    if (!(num(s.target) >= 0)) out.push(['err', `Segment ${i+1}: Zieltemperatur fehlt.`]);
+    if (num(s.target) > 1320) out.push(['err', `Segment ${i+1}: ${s.target} °C übersteigt übliche Ofen-Maximaltemperaturen.`]);
+  });
+  return out;
+}
+
+function renderPlanResults(){
+  const plan = editor.plan;
+  const prof = buildProfile(plan, planStart(plan), settings.tau, settings.open);
+  const en = energyOf(prof);
+  // Tabelle: Dauer / Ende
+  $$('#segTable tbody tr').forEach((tr, i) => {
+    const sg = prof.segs[i]; if (!sg) return;
+    tr.querySelector('[data-c=dur]').textContent = fmtDur(sg.t1 - sg.t0) + (sg.natural ? ' ≈' : '');
+    tr.querySelector('[data-c=end]').textContent = fmtDur(sg.t1);
+    tr.querySelector('[data-c=kwh]').textContent = fmtKwh(en.segE[i]);
+  });
+  const k = [
+    ['Höchsttemperatur', Math.round(prof.peakT)+' °C', ''],
+    ['Programmdauer', fmtDur(prof.progEnd), 'bis Programmende'],
+    ['Öffnen nach ca.', fmtDur(prof.openTime), 'unter '+settings.open+' °C (geschätzt)'],
+    ['Strom (geschätzt)', fmtKwh(en.total), 'ca. ' + fmtEur(en.total*settings.price) + ' bei ' + fmtEur(settings.price) + '/kWh'],
+  ];
+  const pc = planCone(prof);
+  if (pc) k.splice(1, 0, ['Orton-Kegel', pc.c ? '≈ ' + pc.c[0] + (pc.frac > 0.5 && pc.next ? ' (→' + pc.next[0] + ')' : '') : '< 022', coneSub(pc)]);
+  updateConeForm(pc);
+  $('#planKpis').innerHTML = k.map(([a,b,c]) => `<div class="kpi"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join('');
+  const msgs = (plan.msgs||[]).concat(planValidation(plan), shortMsgs(en));
+  $('#planMsgs').innerHTML = msgHtml(msgs);
+  const bands = [];
+  drawChart($('#planChart'), {
+    xMin:0, xMax:prof.openTime*1.02, yMax:yMaxFor(prof.peakT), bands,
+    xFmt:(x, long) => long ? 'nach '+fmtDur(x) : (Number.isInteger(x) ? x+' h' : fmtDur(x).replace(' h','')),
+    series: curveSeries(prof, 'Programm'),
+    notes: kneeNotes(prof, prof.openTime),
+  });
+  renderPid();
+}
+
+/* ---- PID-Regler-Programm (C/T) ---- */
+const pidCfg = Object.assign({unit:'min', end:'-121'}, load('bp_pid', {}));
+const fmtT = m => pidCfg.unit==='hmm' ? Math.floor(m/60)+':'+pad2(Math.round(m%60)) : String(Math.round(m));
+function parseT(v){
+  v = String(v).trim();
+  if (v.includes(':')){ const [h,m] = v.split(':'); return Math.round(num(h,0)*60 + num(m,0)); }
+  const n = num(v); if (!isFinite(n)) return NaN;
+  return Math.round(pidCfg.unit==='hmm' ? n*60 : n);
+}
+// Segmente → C/T-Zeilen. Zeile i: C_i = Temperatur am Anfang, T_i = Minuten bis C_(i+1)
+function planToPid(plan){
+  const prof = buildProfile(plan, planStart(plan), settings.tau, settings.open);
+  const rows = [];
+  prof.segs.forEach(sg => {
+    if (sg.T1 !== sg.T0){
+      const m = Math.max(1, Math.round((sg.tr - sg.t0)*60));
+      let info = sg.T1 > sg.T0 ? `Heizen → ${sg.T1} °C (${sg.max ? 'max ≈ '+MAXHEAT : (sg.natural ? 'ungeregelt ≈ '+Math.round(Math.abs(sg.T1-sg.T0)*60/m) : sg.rate)} °C/h)`
+                                : `Kühlen → ${sg.T1} °C (${sg.natural ? 'ungeregelt, Zeit geschätzt' : sg.rate+' °C/h'})`;
+      rows.push({C:Math.round(sg.T0), T:m, info, seg:sg.i});
+    }
+    if (sg.hold > 0) rows.push({C:Math.round(sg.T1), T:Math.round(sg.hold), info:`Halten bei ${sg.T1} °C`, seg:sg.i});
+  });
+  const lastT = prof.segs.length ? prof.segs[prof.segs.length-1].T1 : planStart(plan);
+  rows.push({C:Math.round(lastT), T:null, info:'Programmende', end:true});
+  return rows;
+}
+// C/T-Zeilen → Segmente
+function pidToPlan(rows, old){
+  const segs = [];
+  for (let i=0; i<rows.length-1; i++){
+    const c0 = rows[i].C, c1 = rows[i+1].C, T = rows[i].T;
+    if (!isFinite(c0) || !isFinite(c1) || !(T >= 0)) continue;
+    if (c1 === c0){
+      const last = segs[segs.length-1];
+      if (last && last.target === c0) last.hold += T;
+      else segs.push({rate:'max', target:c0, hold:T, note:'Halten'});
+    } else {
+      segs.push({rate: T > 0 ? Math.max(1, Math.round(Math.abs(c1-c0)*60/T)) : 'max', target:c1, hold:0, note:''});
+    }
+  }
+  // Zweck-Hinweise aus dem alten Plan übernehmen, wenn Zieltemperatur passt
+  segs.forEach((s,i) => { const o = old.segments[i]; if (!s.note && o && num(o.target) === s.target) s.note = o.note || ''; });
+  return segs;
+}
+function renderPid(){
+  const rows = planToPid(editor.plan);
+  $('#p_c1').value = planStart(editor.plan);
+  $('#p_unit').value = pidCfg.unit;
+  $('#p_end').value = pidCfg.end;
+  const unit = pidCfg.unit==='hmm' ? 'h:mm' : 'min';
+  let h = `<thead><tr><th>Nr.</th><th class="num">C (°C)</th><th class="num">T (${unit})</th><th>Bedeutung</th><th class="no-print"></th></tr></thead><tbody>`;
+  rows.forEach((r,i) => {
+    const n = i+1;
+    h += `<tr data-p="${i}" class="${r.end?'endrow':''}"><td class="pc">C${n} / T${n}</td>
+      <td class="num"><input data-pk="C" value="${r.C}" inputmode="numeric" style="width:80px" ${i===0?'disabled title="C1 oben einstellen"':''} aria-label="C${n}"></td>
+      <td class="num">${r.end ? `<span title="Endkennung">${esc(pidCfg.end)}</span>` : `<input data-pk="T" value="${fmtT(r.T)}" style="width:80px" aria-label="T${n}">`}</td>
+      <td class="note">${esc(r.info)}</td>
+      <td class="no-print">${(i>0 && !r.end) ? `<button class="btn small" data-pdel="${i}" title="Zeile löschen">✕</button>` : ''}</td></tr>`;
+  });
+  $('#pidTable').innerHTML = h + '</tbody>';
+  $('#pidText').textContent = rows.map((r,i) => `C${i+1} = ${r.C} °C`.padEnd(16) + `T${i+1} = ${r.end ? pidCfg.end + '  (Ende)' : fmtT(r.T) + (pidCfg.unit==='hmm' ? ' h' : ' min')}`).join('\n');
+  const msgs = [];
+  if (rows.some(r => r.info.includes('geschätzt') || r.info.includes('max'))) msgs.push(['info','„max“/ungeregelte Segmente haben keine feste Rate – T ist aus der geschätzten Ofenleistung bzw. Abkühlung berechnet.']);
+  if (rows.length > 30) msgs.push(['warn', `${rows.length} Zeilen – viele Regler können nur 30 (manche nur 8 oder 16) Segmente. Ggf. Abkühlsegmente weglassen.`]);
+  $('#pidMsgs').innerHTML = msgHtml(msgs);
+}
+function readPidRows(){
+  const rows = planToPid(editor.plan);
+  $$('#pidTable tbody tr').forEach((tr,i) => {
+    const c = tr.querySelector('[data-pk=C]'), t = tr.querySelector('[data-pk=T]');
+    if (c && !c.disabled) rows[i].C = Math.round(num(c.value, rows[i].C));
+    if (t){ const v = parseT(t.value); if (isFinite(v)) rows[i].T = Math.max(0, v); }
+  });
+  return rows;
+}
+function applyPid(rows){
+  editor.plan.segments = pidToPlan(rows, editor.plan);
+  if (!editor.plan.segments.length) editor.plan.segments.push({rate:100, target:600, hold:0, note:''});
+  editor.plan.notes = []; editor.plan.msgs = [];
+  saveEditor(); renderPlan();
+}
+$('#pidTable').addEventListener('change', e => { if (e.target.closest('input')) applyPid(readPidRows()); });
+$('#pidTable').addEventListener('keydown', e => { if (e.key==='Enter' && e.target.closest('input')) e.target.blur(); });
+$('#pidTable').addEventListener('click', e => {
+  const b = e.target.closest('[data-pdel]'); if (!b) return;
+  const rows = readPidRows(); rows.splice(+b.dataset.pdel, 1); applyPid(rows);
+});
+$('#pidAdd').addEventListener('click', () => {
+  const rows = readPidRows(), endRow = rows[rows.length-1];
+  rows.splice(rows.length-1, 0, {C:endRow.C, T:60});   // neue Haltezeile 60 min vor dem Ende
+  applyPid(rows);
+});
+$('#p_c1').addEventListener('change', e => { const v = num(e.target.value); if (isFinite(v)){ editor.plan.startTemp = Math.round(v); saveEditor(); renderPlan(); } });
+$('#p_unit').addEventListener('change', e => { pidCfg.unit = e.target.value; store('bp_pid', pidCfg); renderPid(); });
+$('#p_end').addEventListener('change', e => { pidCfg.end = e.target.value.trim() || '-121'; store('bp_pid', pidCfg); renderPid(); });
+$('#pidCopy').addEventListener('click', () => {
+  const txt = editor.plan.name + '\n' + $('#pidText').textContent;
+  const done = () => { $('#pidCopy').textContent = 'Kopiert ✓'; setTimeout(() => $('#pidCopy').textContent = 'Als Text kopieren', 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => alert(txt)); else alert(txt);
+});
+
+/* ---- Bibliothek ---- */
+let library = load('bp_library', []);
+function renderLibrary(){
+  const el = $('#library');
+  if (!library.length){ el.innerHTML = '<div class="hint">Noch keine Pläne gespeichert.</div>'; renderLivePlanSelect(); return; }
+  el.innerHTML = library.map((p,i) => {
+    const prof = buildProfile(p, planStart(p), settings.tau, settings.open);
+    return `<div class="lib-item"><div class="n"><b title="${esc(p.name)}">${esc(p.name)}</b>
+      <span>${Math.round(prof.peakT)} °C · ${fmtDur(prof.progEnd)} · gespeichert ${esc(p.saved||'')}</span></div>
+      <button class="btn small" data-load="${i}">Laden</button><button class="btn small" data-rm="${i}" title="Löschen">✕</button></div>`;
+  }).join('');
+  renderLivePlanSelect();
+}
+$('#library').addEventListener('click', e => {
+  const l = e.target.closest('[data-load]'), r = e.target.closest('[data-rm]');
+  if (l){
+    const p = library[+l.dataset.load];
+    editor.plan = JSON.parse(JSON.stringify({name:p.name, startTemp:p.startTemp, segments:p.segments, notes:p.notes||[], msgs:[]}));
+    saveEditor(); renderPlan(); window.scrollTo({top:0, behavior:'smooth'});
+  }
+  if (r && confirm('Plan „' + library[+r.dataset.rm].name + '“ löschen?')){
+    library.splice(+r.dataset.rm, 1); store('bp_library', library); renderLibrary();
+  }
+});
+$('#savePlan').addEventListener('click', () => {
+  const p = JSON.parse(JSON.stringify(editor.plan));
+  const d = new Date(); p.saved = pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'+d.getFullYear();
+  const idx = library.findIndex(x => x.name === p.name);
+  if (idx >= 0){ if (!confirm('Ein Plan mit diesem Namen existiert. Überschreiben?')) return; library[idx] = p; }
+  else library.unshift(p);
+  store('bp_library', library); renderLibrary();
+});
+$('#printPlan').addEventListener('click', () => window.print());
+$('#exportPlan').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({name:editor.plan.name, startTemp:planStart(editor.plan), segments:editor.plan.segments, notes:editor.plan.notes}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (editor.plan.name || 'brennplan').replace(/[^\wäöüÄÖÜß\- ]+/g,'').trim().replace(/\s+/g,'_') + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$('#importPlan').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const p = JSON.parse(t);
+    if (!Array.isArray(p.segments)) throw new Error('keine Segmente');
+    editor.plan = {name:p.name||f.name, startTemp:p.startTemp, segments:p.segments.map(s=>({rate:s.rate, target:num(s.target,0), hold:num(s.hold,0), note:s.note||''})), notes:p.notes||[], msgs:[]};
+    saveEditor(); renderPlan();
+  }).catch(err => alert('Datei konnte nicht gelesen werden: ' + err.message));
+  e.target.value = '';
+});
+
+/* ================= Live ================= */
+let live = Object.assign({plan:null, start:'', startTemp:20, readings:[]}, load('bp_live', {}));
+function saveLive(){ store('bp_live', live); }
+
+function renderLivePlanSelect(){
+  const sel = $('#l_plan'), cur = sel.value;
+  sel.innerHTML = `<option value="editor">Aktueller Plan aus dem Editor</option>` +
+    library.map((p,i) => `<option value="lib${i}">${esc(p.name)}</option>`).join('');
+  if ([...sel.options].some(o => o.value===cur)) sel.value = cur;
+}
+function takePlan(){
+  const v = $('#l_plan').value;
+  const p = v==='editor' ? editor.plan : library[+v.slice(3)];
+  if (!p) return;
+  live.plan = JSON.parse(JSON.stringify({name:p.name, startTemp:planStart(p), segments:p.segments}));
+  live.startTemp = planStart(p);
+  saveLive(); renderLive();
+}
+$('#l_take').addEventListener('click', takePlan);
+$('#toLive').addEventListener('click', () => {
+  $('#l_plan').value = 'editor'; takePlan(); showTab('live');
+});
+$('#l_now').addEventListener('click', () => { $('#l_start').value = toLocalInput(Date.now()); live.start = $('#l_start').value; saveLive(); renderLive(); });
+$('#l_start').addEventListener('change', e => { live.start = e.target.value; saveLive(); renderLive(); });
+$('#l_starttemp').addEventListener('input', e => { live.startTemp = num(e.target.value, 20); saveLive(); renderLive(); });
+
+function addReading(){
+  const T = num($('#r_temp').value);
+  if (!isFinite(T)){ $('#r_temp').focus(); return; }
+  const tv = $('#r_time').value;           // "HH:MM" oder leer
+  let t = Date.now();
+  if (tv){
+    const [hh, mm] = tv.split(':').map(Number);
+    const d = new Date(); d.setHours(hh, mm, 0, 0);
+    if (d.getTime() > Date.now() + 5*6e4) d.setDate(d.getDate() - 1);  // Zukunft → Vortag
+    t = d.getTime();
+  }
+  // gleiche Minute → ersetzen statt doppelt eintragen
+  const minute = x => Math.floor(x/6e4);
+  const dup = live.readings.findIndex(r => minute(r.t) === minute(t));
+  let note = '';
+  if (dup >= 0){ note = `Messwert ${fmtClock(live.readings[dup].t)} ersetzt (${Math.round(live.readings[dup].T)} → ${Math.round(T)} °C).`; live.readings[dup] = {t, T}; }
+  else { live.readings.push({t, T}); note = `${Math.round(T)} °C um ${fmtClock(t)} hinzugefügt (${live.readings.length} Messwerte).`; }
+  live.readings.sort((a,b) => a.t-b.t);
+  $('#r_msg').innerHTML = `<div class="msg ok">${esc(note)}</div>`;
+  $('#r_temp').value = ''; $('#r_time').value = '';
+  saveLive(); renderLive(); $('#r_temp').focus();
+}
+$('#r_add').addEventListener('click', addReading);
+$('#r_temp').addEventListener('keydown', e => { if (e.key==='Enter') addReading(); });
+$('#r_clear').addEventListener('click', () => { if (live.readings.length && confirm('Alle Messwerte löschen?')){ live.readings = []; $('#r_msg').innerHTML = ''; saveLive(); renderLive(); } });
+$('#r_list').addEventListener('click', e => {
+  const b = e.target.closest('[data-rr]'); if (!b) return;
+  live.readings.splice(+b.dataset.rr, 1); saveLive(); renderLive();
+});
+
+/* ================= Brandarchiv ================= */
+let firings = load('bp_history', []);
+let viewId = null;
+function resolveStart(rec, prof){
+  if (rec.start) return new Date(rec.start).getTime();
+  const rd = rec.readings || [];
+  const a = rd.find(r => r.T < prof.peakT - 1 && firstTimeAt(prof, r.T) != null);
+  if (!a) return rd.length ? rd[0].t : null;
+  return a.t - firstTimeAt(prof, a.T)*3.6e6;
+}
+const fmtDate = ms => { const d = new Date(ms); return pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); };
+const fileName = n => (n || 'brand').replace(/[^\wäöüÄÖÜß\- ]+/g,'').trim().replace(/\s+/g,'_') || 'brand';
+function downloadFile(name, text, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function defaultFiringName(){
+  const t = live.readings.length ? live.readings[0].t : Date.now(), d = new Date(t);
+  return (live.plan ? live.plan.name : 'Brand') + ' · ' + pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'+d.getFullYear();
+}
+function saveFiring(){
+  if (!live.plan){ $('#h_msg').innerHTML = msgHtml([['warn','Bitte zuerst einen Brennplan übernehmen.']]); return; }
+  if (!live.readings.length){ $('#h_msg').innerHTML = msgHtml([['warn','Noch keine Messwerte – es gibt keinen Verlauf zum Speichern.']]); return; }
+  const prof = buildProfile(live.plan, num(live.startTemp, 20), settings.tau, settings.open);
+  const rec = {
+    id: live.savedId || ('b' + Date.now()),
+    name: $('#h_name').value.trim() || defaultFiringName(),
+    note: $('#h_note').value.trim(),
+    savedAt: Date.now(),
+    plan: JSON.parse(JSON.stringify(live.plan)),
+    start: live.start || '', startTemp: num(live.startTemp, 20),
+    readings: live.readings.map(r => ({t:r.t, T:r.T})),
+    settings: {tau:settings.tau, open:settings.open, power:settings.power, price:settings.price},
+  };
+  rec.startMs = resolveStart(rec, prof);
+  const i = firings.findIndex(h => h.id === rec.id);
+  if (i >= 0) firings[i] = rec; else firings.unshift(rec);
+  live.savedId = rec.id; live.name = rec.name; live.note = rec.note;
+  store('bp_history', firings); saveLive();
+  $('#h_name').value = rec.name;
+  $('#h_msg').innerHTML = msgHtml([['ok', `${i >= 0 ? 'Aktualisiert' : 'Gespeichert'}: „${rec.name}“ mit ${rec.readings.length} Messwerten.`]]);
+  viewId = rec.id; renderHistory();
+}
+function renderHistory(){
+  $('#h_list').innerHTML = firings.length ? firings.map(h => {
+    const maxT = Math.max(...h.readings.map(r => r.T));
+    const span = (h.readings[h.readings.length-1].t - (h.startMs || h.readings[0].t))/3.6e6;
+    return `<div class="lib-item${h.id === viewId ? ' sel' : ''}"><div class="n"><b>${esc(h.name)}</b><span>${fmtDate(h.startMs || h.readings[0].t)} · max. ${Math.round(maxT)} °C · ${h.readings.length} Messwerte · ${fmtDur(span)}</span></div>
+      <button class="btn small" data-hv="${h.id}">Anzeigen</button><button class="btn small" data-hd="${h.id}" title="Löschen">✕</button></div>`;
+  }).join('') : '<div class="hint">Noch keine gespeicherten Brände. Links unter „Verlauf speichern“ den aktuellen Brand sichern.</div>';
+  renderHistoryView();
+}
+function renderHistoryView(){
+  const h = firings.find(x => x.id === viewId);
+  $('#h_view').classList.toggle('hidden', !h);
+  if (!h) return;
+  const st = h.settings || settings;
+  const prof = buildProfile(h.plan, num(h.startTemp, 20), st.tau || settings.tau, st.open || settings.open);
+  const s0 = h.startMs != null ? h.startMs : resolveStart(h, prof);
+  const H = ms => (ms - s0)/3.6e6;
+  const rd = h.readings, last = rd[rd.length-1];
+  const maxR = rd.reduce((a, r) => r.T > a.T ? r : a, rd[0]);
+  const allPlan = prof.pts.concat(prof.cool.slice(1));
+  const pc = planCone(prof), got = pc ? coneAt(maxR.T, pc.eff) : null;
+  const en = energyOf(prof);
+  $('#h_vtitle').textContent = h.name;
+  $('#h_kpis').innerHTML = kpiHtml([
+    ['Start', fmtDate(s0), h.start ? 'eingetragen' : 'aus Messwerten geschätzt'],
+    ['Höchster Messwert', Math.round(maxR.T) + ' °C', 'Plan: ' + Math.round(prof.peakT) + ' °C'],
+    ['Orton-Kegel', got && got.c ? '≈ ' + got.c[0] : '–', pc && pc.c ? 'Ziel: Kegel ' + pc.c[0] : ''],
+    ['Aufgezeichnet', fmtDur(H(last.t)), rd.length + ' Messwerte'],
+    ['Strom (geschätzt)', fmtKwh(en.total), 'ca. ' + fmtEur(en.total * (st.price != null ? st.price : settings.price))],
+  ]);
+  const xMin = Math.min(0, ...rd.map(r => H(r.t)));
+  const xMax = Math.max(prof.progEnd, H(last.t)) * 1.04;
+  drawChart($('#h_chart'), {
+    xMin, xMax, yMax:yMaxFor(Math.max(prof.peakT, maxR.T)),
+    xOffset:(s0/3.6e6) - new Date(s0).getTimezoneOffset()/60,
+    xFmt:(x, long) => fmtClock(s0 + x*3.6e6, long),
+    series: curveSeries(prof).concat([{pts:rd.map(r => [H(r.t), r.T]), color:'var(--glow)', w:2.5, label:'Ist'}]),
+    dots: rd.map(r => ({x:H(r.t), y:r.T, color:'var(--glow)'})),
+    notes: kneeNotes(prof, xMax - xMin),
+  });
+  $('#h_vnote').classList.toggle('hidden', !h.note);
+  $('#h_vnote').textContent = h.note ? 'Notizen: ' + h.note : '';
+  $('#h_table').innerHTML = '<thead><tr><th>Zeit</th><th class="num">seit Start</th><th class="num">Ist</th><th class="num">Soll</th><th class="num">Abw.</th></tr></thead><tbody>' +
+    rd.map(r => { const so = valueAt(allPlan, Math.max(0, H(r.t))), d = so != null ? r.T - so : null;
+      return `<tr><td>${fmtDate(r.t)}</td><td class="num">${fmtDur(H(r.t))}</td><td class="num"><b>${Math.round(r.T)} °C</b></td><td class="num">${so != null ? Math.round(so) + ' °C' : '–'}</td><td class="num">${d != null ? (d > 0 ? '+' : '') + Math.round(d) : '–'}</td></tr>`; }).join('') + '</tbody>';
+}
+function historyCsv(h){
+  const prof = buildProfile(h.plan, num(h.startTemp, 20), (h.settings||settings).tau, (h.settings||settings).open);
+  const s0 = h.startMs != null ? h.startMs : resolveStart(h, prof), allPlan = prof.pts.concat(prof.cool.slice(1));
+  const dec = v => String(v).replace('.', ',');
+  const lines = ['Datum;Uhrzeit;Minuten seit Start;Ist °C;Soll °C;Abweichung °C'];
+  h.readings.forEach(r => {
+    const d = new Date(r.t), m = Math.round((r.t - s0)/6e4), so = valueAt(allPlan, Math.max(0, m/60));
+    lines.push([pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'+d.getFullYear(), pad2(d.getHours())+':'+pad2(d.getMinutes()), m, dec(r.T), so != null ? Math.round(so) : '', so != null ? Math.round(r.T - so) : ''].join(';'));
+  });
+  return '﻿' + lines.join('\r\n');
+}
+$('#h_save').addEventListener('click', saveFiring);
+$('#h_new').addEventListener('click', () => {
+  const saved = firings.find(x => x.id === live.savedId);
+  const unsaved = live.readings.length && (!saved || saved.readings.length !== live.readings.length);
+  if (unsaved && !confirm('Der aktuelle Verlauf ist noch nicht (vollständig) gespeichert. Trotzdem neuen Brand beginnen?')) return;
+  if (!unsaved && live.readings.length && !confirm('Messwerte und Startzeit für einen neuen Brand zurücksetzen? (Der gespeicherte Verlauf bleibt im Archiv.)')) return;
+  live.readings = []; live.start = ''; live.savedId = null; live.name = ''; live.note = '';
+  $('#h_name').value = ''; $('#h_note').value = ''; $('#h_msg').innerHTML = ''; $('#r_msg').innerHTML = '';
+  saveLive(); renderLive();
+});
+['#h_name','#h_note'].forEach(id => $(id).addEventListener('input', () => { live.name = $('#h_name').value; live.note = $('#h_note').value; saveLive(); }));
+$('#h_list').addEventListener('click', e => {
+  const v = e.target.closest('[data-hv]'), d = e.target.closest('[data-hd]');
+  if (v){ viewId = v.dataset.hv; renderHistory(); $('#h_view').scrollIntoView({behavior:'smooth', block:'start'}); }
+  if (d){
+    const h = firings.find(x => x.id === d.dataset.hd);
+    if (h && confirm(`„${h.name}“ aus dem Archiv löschen?`)){
+      firings = firings.filter(x => x !== h); store('bp_history', firings);
+      if (viewId === h.id) viewId = null;
+      if (live.savedId === h.id) { live.savedId = null; saveLive(); }
+      renderHistory();
+    }
+  }
+});
+$('#h_close').addEventListener('click', () => { viewId = null; renderHistory(); });
+$('#h_csv').addEventListener('click', () => { const h = firings.find(x => x.id === viewId); if (h) downloadFile(fileName(h.name) + '.csv', historyCsv(h), 'text/csv;charset=utf-8'); });
+$('#h_json').addEventListener('click', () => { const h = firings.find(x => x.id === viewId); if (h) downloadFile(fileName(h.name) + '.json', JSON.stringify(Object.assign({type:'brennverlauf'}, h), null, 2), 'application/json'); });
+$('#h_print').addEventListener('click', () => {
+  document.body.classList.add('print-archive');
+  window.print();
+  setTimeout(() => document.body.classList.remove('print-archive'), 500);
+});
+$('#h_import').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const h = JSON.parse(t);
+    if (!h.plan || !Array.isArray(h.readings) || !h.readings.length) throw new Error('kein gespeicherter Brennverlauf');
+    h.readings = h.readings.map(r => ({t:num(r.t), T:num(r.T)})).filter(r => isFinite(r.t) && isFinite(r.T)).sort((a,b) => a.t-b.t);
+    h.id = firings.some(x => x.id === h.id) ? 'b' + Date.now() : (h.id || 'b' + Date.now());
+    delete h.type; firings.unshift(h); store('bp_history', firings); viewId = h.id; renderHistory();
+  }).catch(err => alert('Datei konnte nicht gelesen werden: ' + err.message));
+  e.target.value = '';
+});
+
+function segDescription(sg, plan){
+  const s = plan.segments[sg.i];
+  if (sg.T1 > sg.T0) return `Aufheizen auf ${sg.T1} °C` + (sg.max ? ' (volle Leistung)' : ` mit ${s.rate} °C/h`);
+  if (sg.T1 < sg.T0) return `Abkühlen auf ${sg.T1} °C` + (sg.natural ? ' (ungeregelt)' : ` mit ${s.rate} °C/h`);
+  return `Haltezeit bei ${sg.T1} °C`;
+}
+
+function renderLive(){
+  const now = Date.now();
+  $('#l_start').value = live.start || '';
+  $('#l_starttemp').value = live.startTemp;
+  if (document.activeElement !== $('#h_name')) $('#h_name').value = live.name || '';
+  if (document.activeElement !== $('#h_note')) $('#h_note').value = live.note || '';
+  $('#h_name').placeholder = defaultFiringName();
+  if (!$('#tab-live').dataset.hist){ $('#tab-live').dataset.hist = 1; renderHistory(); }
+  else if (viewId) { const sx = window.scrollY; renderHistoryView(); window.scrollTo(0, sx); }
+  // Messwerte-Liste
+  $('#r_list').innerHTML = live.readings.length
+    ? '<table>' + live.readings.map((r,i) => `<tr><td>${fmtClock(r.t,true)}</td><td class="num"><b>${Math.round(r.T)} °C</b></td><td class="num"><button class="btn small" data-rr="${i}" title="Messwert löschen">✕</button></td></tr>`).reverse().join('') + '</table>'
+    : '<div class="hint">Noch keine Messwerte.</div>';
+
+  const msgs = [];
+  if (!live.plan){
+    $('#l_planInfo').textContent = 'Noch kein Plan übernommen.';
+    $('#l_phase').innerHTML = statusBadge('idle') + esc('Wähl einen Brennplan und klick auf „Plan übernehmen“.');
+    $('#l_kpis').innerHTML = ''; $('#l_msgs').innerHTML = ''; $('#liveChart').innerHTML = ''; $('#l_segs').innerHTML = '';
+    return;
+  }
+  const plan = live.plan;
+  $('#l_planInfo').textContent = 'Aktiv: ' + plan.name;
+  const prof = buildProfile(plan, num(live.startTemp, 20), settings.tau, settings.open);
+  const last = live.readings.length ? live.readings[live.readings.length-1] : null;
+
+  let startMs = null, estimated = false, anchor = null;
+  if (live.start){ startMs = new Date(live.start).getTime(); }
+  else if (last){
+    // Startzeit aus dem ERSTEN passenden Messwert schätzen – spätere Werte zeigen dann Abweichung/Verzug
+    anchor = live.readings.find(r => r.T < prof.peakT - 1 && firstTimeAt(prof, r.T) != null) || last;
+    const tp = firstTimeAt(prof, anchor.T);
+    if (tp != null){ startMs = anchor.t - tp*3.6e6; estimated = true; }
+    else if (last.T >= prof.peakT - 1){ msgs.push(['warn','Ist-Temperatur entspricht der Höchsttemperatur – Position im Plan ist ohne Startzeit nicht eindeutig. Bitte Startzeitpunkt angeben.']); }
+    else msgs.push(['warn','Die Ist-Temperatur liegt unter der Starttemperatur bzw. passt nicht zum Plan.']);
+  }
+
+  if (startMs == null){
+    $('#l_phase').innerHTML = statusBadge('idle') + esc('Trag den Startzeitpunkt oder die aktuelle Temperatur ein.');
+    $('#l_kpis').innerHTML = kpiHtml([
+      ['Programmdauer', fmtDur(prof.progEnd), ''],
+      ['Höchsttemperatur', Math.round(prof.peakT)+' °C', ''],
+      ['Öffnen nach ca.', fmtDur(prof.openTime), 'ab Start'],
+    ]);
+    $('#l_msgs').innerHTML = msgHtml(msgs);
+    drawChart($('#liveChart'), {xMin:0, xMax:prof.openTime*1.02, yMax:yMaxFor(prof.peakT),
+      xFmt:(x,long) => long ? 'nach '+fmtDur(x) : x+' h',
+      series:curveSeries(prof), notes:kneeNotes(prof, prof.openTime)});
+    renderLiveSegs(prof, plan, -1);
+    return;
+  }
+
+  const H = ms => (ms - startMs)/3.6e6;
+  const el = H(now);
+  const allPlan = prof.pts.concat(prof.cool.slice(1));
+  let setNow = valueAt(allPlan, Math.max(0, el));
+  if (el < 0) setNow = prof.startTemp;
+  if (setNow == null) setNow = prof.cool[prof.cool.length-1][1];
+
+  // Prognose aus Ist-Wert (Verschiebung des Plans)
+  let shift = 0, forecastPts = null;
+  if (last && last !== anchor){
+    const elR = H(last.t);
+    const setR = valueAt(allPlan, Math.max(0, elR));
+    const dev = setR != null ? last.T - setR : 0;
+    // Prognose immer ab dem letzten Messwert zeichnen. Bei deutlicher Abweichung in der Aufheizphase
+    // wird der Restplan verschoben (Verzug/Vorsprung), sonst läuft er ab dem Messwert wie geplant weiter.
+    if (elR >= 0 && elR <= prof.progEnd){
+      let tAct = elR;
+      if (elR <= prof.peakTime + 0.05 && Math.abs(dev) > 8){
+        const ta = firstTimeAt(prof, last.T);
+        if (ta != null) tAct = ta;
+      }
+      shift = elR - tAct; // >0 = Verzug
+      forecastPts = [[elR, last.T]].concat(allPlan.filter(p => p[0] > tAct).map(p => [p[0]+shift, p[1]]));
+    }
+    if (setR != null && elR >= 0){
+      if (Math.abs(dev) > 25 && elR <= prof.progEnd) msgs.push([Math.abs(dev) > 60 ? 'err':'warn', `Ist-Wert weicht um ${dev>0?'+':''}${Math.round(dev)} °C vom Soll ab.`]);
+    }
+  }
+  if (estimated) msgs.push(['info', `Startzeitpunkt aus dem Messwert ${Math.round(anchor.T)} °C (${fmtClock(anchor.t,true)}) geschätzt: ca. ${fmtClock(startMs,true)}. Für genaue Werte Startzeitpunkt eintragen.`]);
+  if (last && now - last.t > 3*3.6e6 && el < prof.progEnd) msgs.push(['info', `Letzter Messwert ist ${fmtDur((now-last.t)/3.6e6)} alt.`]);
+
+  const progEndMs = startMs + (prof.progEnd + shift)*3.6e6;
+  const openMs = startMs + (prof.openTime + shift)*3.6e6;
+  const elEff = el - shift;
+  let phase, curSeg = -1;
+  if (el < 0) phase = statusBadge('wait') + esc(`Dein Brand startet in ${fmtDur(-el)} (${fmtClock(startMs,true)}).`);
+  else if (elEff <= prof.progEnd){
+    const sg = prof.segs.find(s => elEff <= s.t1 + 1e-9) || prof.segs[prof.segs.length-1];
+    curSeg = sg.i;
+    let extra = '';
+    if (elEff > sg.tr && sg.hold > 0) extra = ` · noch ${Math.max(0,Math.round((sg.t1-elEff)*60))} min halten`;
+    else if (sg.hold > 0 || sg.T1 !== sg.T0) extra = ` · Ziel erreicht in ca. ${fmtDur(sg.tr - elEff)}`;
+    const stt = elEff > sg.tr && sg.hold > 0 ? 'holding' : sg.T1 >= sg.T0 ? 'heating' : 'cooling';
+    phase = statusBadge(stt) + esc(`Segment ${sg.i+1} von ${plan.segments.length}: ` + (elEff > sg.tr && sg.hold>0 ? `Haltezeit bei ${sg.T1} °C` : segDescription(sg, plan)) + extra);
+  } else if (now < openMs) phase = statusBadge('cooling') + esc(`Programm beendet – der Ofen kühlt ab. Öffnen ca. ${fmtClock(openMs,true)} Uhr.`);
+  else phase = statusBadge('done') + esc(`Der Ofen sollte unter ${settings.open} °C sein (geschätzt). Temperatur vor dem Öffnen prüfen.`);
+  $('#l_phase').innerHTML = phase;
+
+  const kp = [
+    ['Soll jetzt', Math.round(setNow)+' °C', el<0 ? 'vor Start' : (elEff > prof.progEnd ? 'Abkühlung geschätzt' : 'laut Plan')],
+  ];
+  if (last){
+    const ageMin = Math.round((now-last.t)/6e4);
+    const setR = valueAt(allPlan, Math.max(0,H(last.t)));
+    kp.push(['Ist (letzter Wert)', Math.round(last.T)+' °C', ageMin<1 ? 'gerade eben' : `vor ${ageMin<120 ? ageMin+' min' : fmtDur(ageMin/60)}`]);
+    if (setR != null && H(last.t) >= 0){ const d = last.T - setR; kp.push(['Abweichung', (d>0?'+':'')+Math.round(d)+' °C', 'zum Soll bei Messung']); }
+  }
+  kp.push(['Verstrichen', el<0 ? '–' : fmtDur(el), (estimated?'Start geschätzt ':'Start ') + fmtClock(startMs, true)]);
+  kp.push(['Programmende', fmtClock(progEndMs, true), now < progEndMs ? 'noch '+fmtDur((progEndMs-now)/3.6e6) : 'erreicht']);
+  kp.push(['Öffnen ab ca.', fmtClock(openMs, true), now < openMs ? 'noch '+fmtDur((openMs-now)/3.6e6) : `unter ${settings.open} °C (geschätzt)`]);
+  const en = energyOf(prof), used = en.cumAt(Math.max(0, elEff));
+  const lpc = planCone(prof);
+  if (lpc){
+    const maxT = live.readings.filter(r => H(r.t) >= 0).reduce((a, r) => Math.max(a, r.T), 0);
+    const got = coneAt(maxT, lpc.eff);
+    kp.push(['Orton-Kegel', maxT ? (got.c ? '≈ ' + got.c[0] : '< 022') : '–', 'Ziel: ' + (lpc.c ? 'Kegel ' + lpc.c[0] : '–') + (maxT ? ' · höchster Messwert ' + Math.round(maxT) + ' °C' : '')]);
+  }
+  kp.push(['Strom bisher', fmtKwh(used), `von ca. ${fmtKwh(en.total)} · ${fmtEur(used*settings.price)} / ${fmtEur(en.total*settings.price)}`]);
+  if (forecastPts) kp.push(Math.abs(shift) > 1/60
+    ? ['Verzug', (shift>0?'+':'')+fmtDur(shift), shift>0 ? 'Ofen hinkt hinterher' : 'Ofen ist voraus']
+    : ['Verzug', 'keiner', 'Ofen liegt im Plan']);
+  $('#l_kpis').innerHTML = kpiHtml(kp);
+  $('#l_msgs').innerHTML = msgHtml(msgs);
+
+  const xMin = Math.min(0, el, ...live.readings.map(r => H(r.t))) ;
+  const xMax = Math.max(prof.openTime + Math.max(0,shift), el) * 1.02;
+  const yTop = Math.max(prof.peakT, ...live.readings.map(r => r.T));
+  const series = curveSeries(prof);
+  if (forecastPts) series.push({pts:forecastPts, color:'var(--sage)', dash:true, dashArr:'2 6', w:2.5, label:'Prognose'});
+  if (live.readings.length > 1) series.push({pts:live.readings.map(r => [H(r.t), r.T]), color:'var(--glow)', w:2.5, label:'Ist'});
+  drawChart($('#liveChart'), {
+    xMin, xMax, yMax:yMaxFor(yTop), xOffset:(startMs/3.6e6) - new Date(startMs).getTimezoneOffset()/60,
+    xFmt:(x,long) => fmtClock(startMs + x*3.6e6, long),
+    series,
+    dots: live.readings.map(r => ({x:H(r.t), y:r.T, color:'var(--glow)'})),
+    vlines:[{x:el, y: el >= 0 ? (last && now - last.t < 20*6e4 ? last.T : setNow) : null, color:'var(--glow)', label:'jetzt'}],
+    notes: kneeNotes(prof, xMax - xMin),
+  });
+  renderLiveSegs(prof, plan, curSeg, startMs, shift);
+}
+function renderLiveSegs(prof, plan, cur, startMs, shift=0){
+  let h = `<thead><tr><th>#</th><th>Schritt</th><th class="num">Halten</th><th class="num">Beginn</th><th class="num">Ende</th></tr></thead><tbody>`;
+  prof.segs.forEach(sg => {
+    const t0 = startMs!=null ? fmtClock(startMs+(sg.t0+(sg.i>=cur&&cur>=0?shift:0))*3.6e6, true) : fmtDur(sg.t0);
+    const t1 = startMs!=null ? fmtClock(startMs+(sg.t1+(sg.i>=cur&&cur>=0?shift:0))*3.6e6, true) : fmtDur(sg.t1);
+    h += `<tr class="${sg.i===cur?'cur':''}"><td>${sg.i+1}</td><td>${esc(segDescription(sg, plan))}</td><td class="num">${sg.hold ? sg.hold+' min' : '–'}</td><td class="num">${t0}</td><td class="num">${t1}</td></tr>`;
+  });
+  $('#l_segs').innerHTML = h + '</tbody>';
+}
+const kpiHtml = k => k.map(([a,b,c]) => `<div class="kpi"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${esc(c)}</div></div>`).join('');
+const msgHtml = m => m.map(([t,x]) => `<div class="msg ${t}" ${t==='err'?'role="alert"':''}>${icon(MSG_ICON[t]||'moon', 20)}<span>${esc(x)}</span></div>`).join('');
+
+/* ================= Ofenglut-Icons ================= */
+const ICONS = {"kiln":["M5 20V11a7 7 0 0 1 14 0v9","M3.5 20.5h17","M9.5 20v-5a2.5 2.5 0 0 1 5 0v5","M12 4V2.2"],"flame":["M12 21c-3.6 0-6-2.4-6-5.6 0-3.1 2.2-4.6 3.2-7.4.4 1.6 1.3 2.6 2.3 3.1C11.6 7.6 12.6 4.6 15 3c-.3 2.9 1 4.6 2.2 6.4.9 1.4 1.8 2.8 1.8 4.8C19 18.2 16 21 12 21z","M12 18c-1.4 0-2.4-1-2.4-2.3 0-1.4 1.2-2.2 1.8-3.4.8 1 3 2 3 3.6 0 1.2-1 2.1-2.4 2.1z"],"thermometer":["M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z","M12 9v8","M16.5 6h2","M16.5 9.5h2"],"hourglass":["M7 3h10","M7 21h10","M8 3c0 4 4 5.5 4 9s-4 5-4 9","M16 3c0 4-4 5.5-4 9s4 5 4 9","M10 19h4"],"moon":["M19.5 14.8A7.8 7.8 0 0 1 9.2 4.5a7.8 7.8 0 1 0 10.3 10.3z","M17 3.5v3","M15.5 5h3"],"sprout":["M12 21v-9","M12 12c0-4 2.6-6.5 7-6.5 0 4.3-2.8 6.5-7 6.5z","M12 14.5c0-3-2.2-5-5.5-5 0 3.3 2.2 5 5.5 5z","M7 21h10"],"vase":["M9 3h6","M9.6 3c0 2-2.6 3.4-2.6 7.5 0 4.6 2 8 2.6 10.5h4.8c.6-2.5 2.6-5.9 2.6-10.5C17 6.4 14.4 5 14.4 3","M7.4 12.5c3 .8 6.2.8 9.2 0"],"sparkle":["M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z","M19 17.5v3","M17.5 19h3"],"bell":["M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z","M10 21a2 2 0 0 0 4 0"],"cone":["M8.8 20.5 10.5 11c.5-3 2.6-5.4 5.7-5.8-1.6 1.6-2.4 3.6-2.6 6.4l.6 8.9","M5.5 20.5h13"],"play":["M8 5.5v13l10.5-6.5z"],"pause":["M9 5.5v13","M15 5.5v13"],"stop":["M7 6.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H7a.5.5 0 0 1-.5-.5V7a.5.5 0 0 1 .5-.5z"],"plus":["M12 5v14","M5 12h14"],"close":["M6.5 6.5l11 11","M17.5 6.5l-11 11"],"clock":["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z","M12 7.5V12l3 2"],"minus":["M5 12h14"]};
+const icon = (name, size=20) => `<svg class="og-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(ICONS[name]||[]).map(d => `<path d="${d}"/>`).join('')}</svg>`;
+const MSG_ICON = {err:'thermometer', warn:'bell', ok:'sparkle', info:'moon'};
+const STATUS = {
+  idle:['clay','kiln','Bereit'], heating:['ember','flame','Heizt',true], holding:['ochre','hourglass','Haltezeit',true],
+  cooling:['plum','moon','Kühlt ab'], done:['sage','cone','Fertig'], wait:['clay','clock','Startet bald'],
+};
+const statusBadge = (st, text) => { const [tone, ic, word, pulse] = STATUS[st]; return `<span class="badge ${tone}">${pulse ? '<span class="pulse"></span>' : icon(ic, 16)}${esc(text || word)}</span>`; };
+// Navigation und Knöpfe mit Icons versehen
+$$('nav button[data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.ic, 18)));
+[['#addSeg','plus'],['#pidAdd','plus'],['#r_add','plus'],['#toLive','play'],['#h_save','sparkle'],['#l_now','clock']].forEach(([id, ic]) => { const b = $(id); if (b){ b.textContent = b.textContent.replace(/^\+\s*/, ''); b.insertAdjacentHTML('afterbegin', icon(ic, 18)); } });
+// Tageslicht / Glutnacht
+let theme = load('bp_theme', 'auto');
+function applyTheme(){
+  if (theme === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', theme);
+  const lbl = theme === 'dark' ? 'Glutnacht' : theme === 'light' ? 'Tageslicht' : 'Automatisch';
+  $('#themeBtn').innerHTML = icon(theme === 'light' ? 'sparkle' : theme === 'dark' ? 'moon' : 'clock', 20) + `<span>${lbl}</span>`;
+  $('#themeBtn').title = 'Farbschema wechseln (Tageslicht / Glutnacht / automatisch)';
+}
+$('#themeBtn').addEventListener('click', () => {
+  theme = theme === 'auto' ? 'light' : theme === 'light' ? 'dark' : 'auto'; store('bp_theme', theme); applyTheme();
+  if ($('#tab-cones').classList.contains('active')) renderCones();
+});
+applyTheme();
+
+/* ================= Kegel im Formular ================= */
+function updateConeForm(pc){
+  const f = editor.form, rate = pc ? pc.rate : f.final, hold = pc ? pc.hold : f.hold, e = effRate(rate, hold), sel = $('#f_cone');
+  sel.innerHTML = '<option value="">– frei (nur Temperatur) –</option>' +
+    CONES.map((c, i) => `<option value="${i}">Kegel ${c[0]} · ${Math.round(coneTemp(c, e))} °C</option>`).join('');
+  const i = CONES.findIndex(c => Math.abs(Math.round(coneTemp(c, e)) - f.end) <= 2);
+  sel.value = i >= 0 ? String(i) : '';
+  const r = coneAt(f.end, e);
+  $('#coneHint').textContent = `${f.end} °C entspricht ca. ${coneName(r)}${r.next && r.frac > 0.05 ? ' (' + Math.round(r.frac*100) + ' % bis ' + r.next[0] + ')' : ''} bei ${Math.round(rate)} °C/h${hold ? ' und ' + hold + ' min Halten' : ''} (Endphase laut Plan).`;
+}
+$('#f_cone').addEventListener('change', () => {
+  const v = $('#f_cone').value; if (v === '') return;
+  const f = editor.form, pc = planCone(buildProfile(editor.plan, planStart(editor.plan), settings.tau, settings.open));
+  $('#f_end').value = Math.round(coneTemp(CONES[+v], pc ? pc.eff : effRate(f.final, f.hold)));
+  regenerate();
+});
+
+/* ================= Seite Orton-Kegel ================= */
+const cst = Object.assign({temp:1222, rate:60, hold:10, target:''}, load('bp_cones', {}));
+function coneState(i, T, e){
+  const b = coneBend(T, CONES[i], e);
+  return b >= 0.999 ? ['gefallen', 'var(--sage)'] : b > 0.02 ? ['biegt sich (' + Math.round(b*100) + ' %)', 'var(--ochre-ink)'] : ['steht', 'var(--ink-muted)'];
+}
+function renderCones(){
+  const T = num(cst.temp, 1222), e = effRate(cst.rate, cst.hold);
+  $('#c_temp').value = cst.temp; $('#c_range').value = Math.max(550, Math.min(1360, T));
+  $('#c_rate').value = cst.rate; $('#c_hold').value = cst.hold;
+  const r = coneAt(T, e);
+  let ti = cst.target === '' ? Math.max(0, Math.min(CONES.length-1, r.i + (r.frac > 0.5 ? 1 : 0))) : +cst.target;
+  $('#c_target').innerHTML = CONES.map((c, i) => `<option value="${i}">Kegel ${c[0]} · ${Math.round(coneTemp(c, e))} °C</option>`).join('');
+  $('#c_target').value = String(ti);
+
+  $('#c_kpis').innerHTML = kpiHtml([
+    ['Gefallen bis', r.c ? 'Kegel ' + r.c[0] : '< 022', r.c ? 'fällt bei ' + Math.round(coneTemp(r.c, e)) + ' °C' : ''],
+    ['Nächster Kegel', r.next ? r.next[0] : '–', r.next ? Math.round(r.frac*100) + ' % · fällt bei ' + Math.round(coneTemp(r.next, e)) + ' °C' : ''],
+    ['Wirksame Rate', Math.round(e) + ' °C/h', cst.hold ? cst.rate + ' °C/h + ' + cst.hold + ' min halten' : 'ohne Haltezeit'],
+  ]);
+
+  // Schauloch: Leit-, Brenn-, Wächterkegel
+  const ids = [ti-1, ti, ti+1].filter(i => i >= 0 && i < CONES.length);
+  const roles = {[ti-1]:'Leitkegel', [ti]:'Brennkegel', [ti+1]:'Wächterkegel'};
+  const W = 520, Hg = 250, bg = glow(T), dark = lum(bg) > 0.45;
+  const txt = dark ? '#3a1d0c' : '#f6e7d6';
+  let lbl = '';
+  let sv = `<svg viewBox="0 0 ${W} ${Hg}" role="img" aria-label="Kegelsatz bei ${Math.round(T)} °C">
+    <defs><radialGradient id="kg" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="${mixHex(bg,'#ffffff',.18)}"/><stop offset=".7" stop-color="${bg}"/><stop offset="1" stop-color="${mixHex(bg,'#000000',.35)}"/></radialGradient></defs>
+    <rect x="0" y="0" width="${W}" height="${Hg}" rx="10" fill="url(#kg)"/>
+    <text x="16" y="28" style="fill:${txt};font-size:20px;font-weight:700">${Math.round(T)} °C</text>
+    <text x="16" y="46" style="fill:${txt};font-size:12px;opacity:.85">Glühfarbe im Ofen (Richtwert)</text>
+    <rect x="40" y="${Hg-46}" width="${W-80}" height="18" rx="4" fill="${mixHex('#cbbba4', bg, .35)}" stroke="${CONE_LINE}" stroke-opacity=".5"/>`;
+  const xs = ids.length === 3 ? [130, 260, 390] : ids.map((_, k) => 180 + k*160);
+  ids.forEach((i, k) => {
+    const b = coneBend(T, CONES[i], e), fill = mixHex(CONE_FILL, bg, .45 + .2*Math.min(1, Math.max(0,(T-700)/500)));
+    sv += `<path d="${conePath(xs[k]-8, Hg-42, 140, 30, b)}" fill="${fill}" stroke="${CONE_LINE}" stroke-width="1.5" stroke-linejoin="round"/>`;
+    const [st, col] = coneState(i, T, e);
+    const tone = st === 'gefallen' ? 'sage' : st === 'steht' ? 'clay' : 'ochre';
+    lbl += `<div class="pk${i === ti ? ' main' : ''}"><div class="pk-role">${roles[i]}</div><div class="pk-name">Kegel ${CONES[i][0]}</div>
+      <div class="pk-temp">fällt bei ${Math.round(coneTemp(CONES[i], e))}&#8239;°C</div><span class="badge ${tone}">${st}</span></div>`;
+  });
+  $('#c_pack').innerHTML = sv + '</svg><div class="pklabels" style="grid-template-columns:repeat(' + ids.length + ',1fr)">' + lbl + '</div>';
+
+  // Alle Kegel als Reihe
+  const slot = 36, padL = 14, SW = padL*2 + CONES.length*slot, SH = 176, by = 104;
+  let st = `<svg width="${SW}" height="${SH}" viewBox="0 0 ${SW} ${SH}" role="img" aria-label="Alle Orton-Kegel bei ${Math.round(T)} °C">`;
+  st += `<rect x="${padL-6}" y="${by-2}" width="${SW-2*padL+12}" height="10" rx="3" style="fill:var(--line)"/>`;
+  CONES.forEach((c, i) => {
+    const x = padL + i*slot + slot/2 - 6, b = coneBend(T, c, e), cur = i === r.i + 1;
+    const tc = Math.round(coneTemp(c, e));
+    st += `<g class="cn" data-ci="${i}"><title>Kegel ${c[0]}: ${tc} °C bei ${Math.round(e)} °C/h – ${coneUse(i)}</title>
+      <rect x="${padL + i*slot}" y="0" width="${slot}" height="${SH}" fill="transparent"/>
+      <path class="body" d="${conePath(x, by, 76, 14, b)}" fill="${b >= .999 ? mixHex(CONE_FILL, '#b89a78', .35) : CONE_FILL}" stroke="${cur ? 'var(--accent)' : CONE_LINE}" stroke-width="${cur ? 2 : 1}" stroke-linejoin="round"/>
+      <rect x="${padL + i*slot + 4}" y="${by+14}" width="${slot-8}" height="8" rx="2" fill="${glow(tc)}"/>
+      <text x="${padL + i*slot + slot/2}" y="${by+38}" text-anchor="middle" style="fill:${cur ? 'var(--accent)' : 'var(--ink)'};font-size:12px;font-weight:${cur ? 700 : 600}">${c[0]}</text>
+      <text x="${padL + i*slot + slot/2}" y="${by+54}" text-anchor="middle" style="fill:var(--muted);font-size:10px">${tc}</text></g>`;
+  });
+  $('#c_strip').innerHTML = st + '</svg>';
+  $$('#c_strip .cn').forEach(g => g.addEventListener('click', () => { cst.temp = Math.round(coneTemp(CONES[+g.dataset.ci], e)); cst.target = g.dataset.ci; saveCones(); renderCones(); }));
+  // aktuellen Kegel in den sichtbaren Bereich scrollen
+  const wrap = $('#c_strip'); wrap.scrollLeft = Math.max(0, padL + (r.i+1)*slot - wrap.clientWidth/2);
+
+  let h = `<thead><tr><th>Kegel</th><th class="num">60 °C/h</th><th class="num">150 °C/h</th><th class="num">bei ${Math.round(e)} °C/h</th><th>Status</th><th>Typisch für</th></tr></thead><tbody>`;
+  CONES.forEach((c, i) => {
+    const [stt, col] = coneState(i, T, e);
+    h += `<tr class="${i === r.i + 1 ? 'cur' : ''}"><td style="white-space:nowrap"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:${glow(coneTemp(c, e))}"></span><b>${c[0]}</b></td><td class="num">${c[1]} °C</td><td class="num">${c[2]} °C</td><td class="num"><b>${Math.round(coneTemp(c, e))} °C</b></td><td style="color:${col};white-space:nowrap">${stt}</td><td class="note">${coneUse(i)}</td></tr>`;
+  });
+  $('#c_table').innerHTML = h + '</tbody>';
+}
+function saveCones(){ store('bp_cones', cst); }
+const setConeTemp = v => { const n = num(v); if (!isFinite(n)) return; cst.temp = Math.round(n); saveCones(); renderCones(); };
+$('#c_temp').addEventListener('change', e => setConeTemp(e.target.value));
+$('#c_range').addEventListener('input', e => setConeTemp(e.target.value));
+$('#c_rate').addEventListener('change', e => { const n = num(e.target.value); if (n >= 10){ cst.rate = n; saveCones(); } renderCones(); });
+$('#c_hold').addEventListener('change', e => { const n = num(e.target.value); if (n >= 0){ cst.hold = n; saveCones(); } renderCones(); });
+$('#c_target').addEventListener('change', e => { cst.target = e.target.value; saveCones(); renderCones(); });
+$('#c_fromPlan').addEventListener('click', () => {
+  const pc = planCone(buildProfile(editor.plan, planStart(editor.plan), settings.tau, settings.open));
+  if (!pc) return;
+  Object.assign(cst, {temp:Math.round(pc.T), rate:Math.round(pc.rate), hold:pc.hold, target:''}); saveCones(); renderCones();
+});
+$('#c_fromLive').addEventListener('click', () => {
+  const last = live.readings[live.readings.length-1];
+  if (!last){ $('#c_fromLive').textContent = 'Kein Live-Messwert'; setTimeout(() => $('#c_fromLive').textContent = 'Letzter Live-Messwert', 2000); return; }
+  cst.temp = Math.round(last.T);
+  if (live.plan){ const pc = planCone(buildProfile(live.plan, num(live.startTemp, 20), settings.tau, settings.open)); if (pc){ cst.rate = Math.round(pc.rate); cst.hold = 0; } }
+  cst.target = ''; saveCones(); renderCones();
+});
+
+/* ================= KI-Suche ================= */
+const aiCfg = Object.assign({key:'', model:'claude-opus-5-5', web:true}, load('bp_ai', {}));
+let aiInput = Object.assign({clay:'', glazes:'', mm:8, fire:'glasur', wish:''}, load('bp_ai_input', {}));
+let aiRes = load('bp_ai_last', null), aiPlanSrc = 'regeln', aiBusy = false;
+const SDK_URL = 'https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@0.136.0/+esm';
+
+// Schema für die strukturierte Antwort (strict: alle Felder Pflicht, keine Zusatzfelder)
+const oS = {type:'string'}, oN = {type:'number'}, oB = {type:'boolean'};
+const oObj = props => ({type:'object', properties:props, required:Object.keys(props), additionalProperties:false});
+const oArr = items => ({type:'array', items});
+const AI_SCHEMA = oObj({
+  ton: oObj({name:oS, hersteller:oS, typ:{type:'string', enum:['steingut','irdenware','steinzeug','porzellan','raku','unbekannt']},
+    brenn_min:oN, brenn_max:oN, schruehtemperatur:oN, farbe_gebrannt:oS, daten_gefunden:oB, hinweise:oS}),
+  glasuren: oArr(oObj({name:oS, hersteller:oS, brenn_min:oN, brenn_max:oN, kegel:oS, oberflaeche:oS, lebensmittelecht:oS, daten_gefunden:oB, hinweise:oS})),
+  brand: oObj({endtemperatur:oN, haltezeit_min:oN, rate_endphase:oN, abkuehlung:{type:'string', enum:['none','matt','slow','kristall']}, begruendung:oS}),
+  ki_segmente: oArr(oObj({rate:oN, ziel:oN, halten:oN, zweck:oS})),
+  eigenschaften: oObj({wasseraufnahme:oS, dichtheit:oS, frostfest:oS, lebensmittel:oS, spuelmaschine:oS, mikrowelle:oS, festigkeit:oS, scherbenfarbe:oS, schwindung:oS, sonstiges:oS}),
+  warnungen: oArr(oS),
+  sicherheit: {type:'string', enum:['hoch','mittel','niedrig']},
+});
+const AI_SYSTEM = `Du bist Keramik-Fachberater:in für Töpfer:innen mit Elektroofen. Antworte auf Deutsch, in Du-Form.
+Aufgabe: Finde zu Ton und Glasuren die Herstellerangaben (Brennbereich, Schrühtemperatur, Wasseraufnahme, Schwindung, Brennfarbe, Glasur-Brennbereich, Oberfläche, Lebensmittel-/Spülmaschineneignung). Nutze die Websuche, wenn verfügbar, und bevorzuge Datenblätter der Hersteller.
+Bestimme daraus die beste Brennkurve für die angegebene Brandart und Wandstärke: eine Endtemperatur, die im Brennbereich von Ton UND Glasur liegt, passende Haltezeit, Rate der letzten ca. 100 °C und Abkühlart. Gib zusätzlich deinen eigenen vollständigen Segmentvorschlag (ki_segmente) an: rate in °C/h (0 = volle Leistung bzw. ungeregelt abkühlen), ziel in °C, halten in Minuten, zweck kurz.
+Beschreibe die Eigenschaften der fertigen Ware nach diesem Brand: Wasseraufnahme in %, dicht ja/nein, frostfest, lebensmittelgeeignet, spülmaschinen- und mikrowellengeeignet, Festigkeit, Scherbenfarbe, Gesamtschwindung. Jeweils kurz, mit Zahl wo möglich.
+Kennzeichne geschätzte Werte mit „ca.“ oder „geschätzt“ und setze daten_gefunden nur auf true, wenn du echte Herstellerdaten gefunden hast. Erfinde keine Produktdaten. Bei Lebensmitteln vorsichtig sein: Unsicherheit ausdrücklich nennen. Fehlende Zahlen: 0 eintragen.
+Gib das Ergebnis am Ende IMMER über das Werkzeug brennplan_ergebnis zurück.`;
+
+const AI_PROP_KEYS = [['wasseraufnahme','Wasseraufnahme','vase'],['dichtheit','Wasserdicht','sprout'],['frostfest','Frostfest','moon'],
+  ['lebensmittel','Lebensmittel','sparkle'],['spuelmaschine','Spülmaschine','clock'],['mikrowelle','Mikrowelle','flame'],
+  ['festigkeit','Festigkeit','kiln'],['scherbenfarbe','Scherbenfarbe','cone'],['schwindung','Schwindung','minus']];
+
+function readAiInput(){
+  aiInput = {clay:$('#a_clay').value.trim(), glazes:$('#a_glazes').value.trim(), mm:Math.max(1, num($('#a_mm').value, 8)), fire:$('#a_fire').value, wish:$('#a_wish').value.trim()};
+  store('bp_ai_input', aiInput);
+  return aiInput;
+}
+
+// ---- Offline-Schätzung ----
+function tempsIn(txt){ const m = String(txt).match(/(\d{3,4})\s*(?:°\s*C?)?\s*(?:-|–|bis)\s*(\d{3,4})/); return m ? [+m[1], +m[2]] : null; }
+function guessClayType(t){
+  t = t.toLowerCase();
+  if (/porzellan|porcelain/.test(t)) return 'porzellan';
+  if (/raku/.test(t)) return 'raku';
+  if (/steingut|irden|terrakott|terracott|majolika|fayence|earthenware/.test(t)) return 'steingut';
+  if (/steinzeug|stoneware|sk\s*[5-9]|cone\s*[5-9]/.test(t)) return 'steinzeug';
+  const r = tempsIn(t); if (r) return r[1] > 1150 ? 'steinzeug' : 'steingut';
+  return 'unbekannt';
+}
+const TYPE_RANGE = {steingut:[1000,1100], irdenware:[950,1080], steinzeug:[1180,1300], porzellan:[1230,1320], raku:[900,1000], unbekannt:[1180,1280]};
+function estimateProps(typ, T, cmin, fire){
+  const shr = {steingut:'ca. 5–8 %', irdenware:'ca. 5–8 %', raku:'ca. 4–7 %', steinzeug:'ca. 10–13 %', porzellan:'ca. 12–16 %', unbekannt:'ca. 6–13 %'}[typ];
+  if (fire === 'schrueh') return {wasseraufnahme:'ca. 10–20 % (gewollt saugfähig)', dichtheit:'nein – saugt die Glasur auf', frostfest:'nein', lebensmittel:'nein, erst nach dem Glasurbrand',
+    spuelmaschine:'nein', mikrowelle:'–', festigkeit:'gering bis mittel', scherbenfarbe:'hell, wie der Rohton gebrannt', schwindung:'ca. 1–3 % (Rest folgt im Glasurbrand)', sonstiges:'Zwischenstufe zum Glasieren.'};
+  if (typ === 'raku') return {wasseraufnahme:'über 15 %', dichtheit:'nein', frostfest:'nein', lebensmittel:'nein', spuelmaschine:'nein', mikrowelle:'nein',
+    festigkeit:'gering, aber sehr temperaturwechselbeständig', scherbenfarbe:'grau bis schwarz (Rauch)', schwindung:shr, sonstiges:'Dekorative Ware.'};
+  if (typ === 'steingut' || typ === 'irdenware') { const ok = T >= cmin;
+    return {wasseraufnahme: ok ? 'ca. 6–12 %' : 'ca. 10–18 %', dichtheit:'nur durch die Glasur', frostfest:'nein', lebensmittel:'nur innen mit rissfreier, lebensmittelechter Glasur',
+      spuelmaschine:'bedingt – Haarrisse lassen Wasser in den Scherben', mikrowelle:'bedingt (Feuchte im Scherben)', festigkeit:'mittel', scherbenfarbe:'je nach Ton weiß bis rot', schwindung:shr, sonstiges:'Poröser Scherben, nicht für draußen im Winter.'}; }
+  const sint = T >= cmin;
+  if (typ === 'porzellan') return {wasseraufnahme: sint ? 'unter 0,5 %' : 'ca. 1–4 % (nicht ganz gesintert)', dichtheit: sint ? 'ja' : 'nicht vollständig', frostfest: sint ? 'ja' : 'eher nein',
+    lebensmittel:'ja, mit geeigneter Glasur', spuelmaschine:'ja', mikrowelle:'ja', festigkeit:'sehr hoch', scherbenfarbe:'weiß, bei dünner Wand durchscheinend', schwindung:shr, sonstiges:''};
+  return {wasseraufnahme: sint ? 'ca. 0,5–3 %' : 'ca. 3–8 % (unter Brennbereich)', dichtheit: sint ? 'ja, gesintert' : 'nein, Scherben bleibt porös', frostfest: sint ? 'meist ja (bei unter ca. 3 %)' : 'nein',
+    lebensmittel:'ja, mit lebensmittelechter Glasur', spuelmaschine: sint ? 'ja' : 'eher nein', mikrowelle: sint ? 'ja' : 'bedingt', festigkeit: sint ? 'hoch' : 'mittel',
+    scherbenfarbe:'je nach Ton hell bis dunkel', schwindung:shr, sonstiges:''};
+}
+function localEstimate(inp){
+  const typ = guessClayType(inp.clay), rng = tempsIn(inp.clay) || TYPE_RANGE[typ];
+  const glazeLines = inp.glazes.split('\n').map(x => x.trim()).filter(Boolean);
+  const kind = typ === 'steingut' || typ === 'irdenware' || typ === 'raku' ? 'steingut' : 'steinzeug';
+  const glazes = glazeLines.map(line => {
+    const l = line.toLowerCase(), r = tempsIn(line);
+    const g = GLAZES.filter(x => x.clay === kind).find(x => x.name.toLowerCase().split(/[ /()-]+/).some(w => w.length > 4 && l.includes(w)))
+           || GLAZES.find(x => x.id === (kind === 'steingut' ? 'sg_trans' : 'sz_trans'));
+    return {name:line, hersteller:'', brenn_min:r ? r[0] : g.min, brenn_max:r ? r[1] : g.max, kegel:'', oberflaeche:g.name, lebensmittelecht:'unbekannt – Herstellerangabe prüfen',
+      daten_gefunden:false, hinweise: r ? 'Temperatur aus deiner Eingabe.' : 'Typischer Bereich für „' + g.name + '“ angenommen.', _g:g};
+  });
+  let lo = rng[0], hi = rng[1];
+  glazes.forEach(g => { lo = Math.max(lo, g.brenn_min); hi = Math.min(hi, g.brenn_max); });
+  const warn = [];
+  if (lo > hi){ warn.push('Die Brennbereiche von Ton und Glasur überschneiden sich nicht – prüf die Herstellerangaben.'); lo = hi = Math.min(rng[1], glazes.length ? glazes[0].brenn_max : rng[1]); }
+  const g0 = glazes[0] && glazes[0]._g;
+  const end = inp.fire === 'schrueh' ? ({steingut:950, irdenware:950, raku:900}[typ] || 930) : r5(g0 ? Math.min(Math.max(g0.def, lo), hi) : (lo + hi)/2);
+  if (typ === 'unbekannt') warn.push('Tonart nicht erkannt – angenommen wurde Steinzeug. Trag am besten „Steingut“, „Steinzeug“ oder den Brennbereich (z. B. 1200–1280 °C) mit ein.');
+  warn.push('Lokale Schätzung ohne KI: Werte sind Richtwerte je Tonart, keine Herstellerdaten.');
+  return {quelle:'lokal', ton:{name:inp.clay || 'Ton', hersteller:'', typ, brenn_min:rng[0], brenn_max:rng[1], schruehtemperatur:0, farbe_gebrannt:'', daten_gefunden:false, hinweise: tempsIn(inp.clay) ? 'Brennbereich aus deiner Eingabe.' : 'Typischer Brennbereich für ' + typ + '.'},
+    glasuren: glazes.map(({_g, ...g}) => g),
+    brand:{endtemperatur:end, haltezeit_min: g0 ? g0.hold : 10, rate_endphase: g0 ? g0.final : 60, abkuehlung: g0 ? g0.cool : 'none', begruendung:'Endtemperatur im gemeinsamen Bereich von Ton und Glasur.'},
+    ki_segmente:[], eigenschaften:estimateProps(typ, end, rng[0], inp.fire), warnungen:warn, sicherheit:'niedrig', quellen:[], suchen:[], input:inp, at:Date.now()};
+}
+
+// ---- KI-Anfrage (Anthropic SDK, direkt aus dem Browser) ----
+async function aiSearch(inp){
+  const {default: Anthropic} = await import(SDK_URL);
+  const client = new Anthropic({apiKey:aiCfg.key, dangerouslyAllowBrowser:true});
+  const tools = [];
+  if (aiCfg.web) tools.push({type:'web_search_20260209', name:'web_search', max_uses:6});
+  tools.push({name:'brennplan_ergebnis', description:'Gibt das vollständige Ergebnis (Ton, Glasuren, Brand, Eigenschaften) an die App zurück. Am Ende genau einmal aufrufen.', strict:true, input_schema:AI_SCHEMA});
+  const text = `Ton: ${inp.clay || '(nicht angegeben)'}
+Glasuren: ${inp.glazes ? inp.glazes.split('\n').filter(Boolean).join('; ') : '(keine)'}
+Brandart: ${{glasur:'Glasurbrand (Ware ist geschrüht)', schrueh:'Schrühbrand', einbrand:'Einbrand (roh glasiert)'}[inp.fire]}
+Wandstärke: ${inp.mm} mm
+Ofen: Elektroofen, max. ${settings.power} W
+Wünsche: ${inp.wish || '–'}`;
+  let messages = [{role:'user', content:text}];
+  const sources = new Map(), queries = [];
+  for (let round = 0; round < 6; round++){
+    const params = {model:aiCfg.model, max_tokens:32000, system:AI_SYSTEM, messages, tools, output_config:{effort:'medium'}};
+    if (aiCfg.model !== 'claude-haiku-5-5'){ params.betas = ['server-side-fallback-2026-07-01']; params.fallbacks = 'default'; }
+    const msg = await client.beta.messages.stream(params).finalMessage();
+    if (msg.stop_reason === 'refusal') throw new Error('Die KI hat die Anfrage abgelehnt' + (msg.stop_details && msg.stop_details.explanation ? ': ' + msg.stop_details.explanation : '.'));
+    for (const b of msg.content){
+      if (b.type === 'server_tool_use' && b.input && b.input.query) queries.push(b.input.query);
+      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) b.content.forEach(r => { if (r.url && !sources.has(r.url)) sources.set(r.url, r.title || r.url); });
+    }
+    const tu = msg.content.find(b => b.type === 'tool_use' && b.name === 'brennplan_ergebnis');
+    if (tu) return Object.assign({}, tu.input, {quelle:'ki', modell:msg.model || aiCfg.model, web:aiCfg.web, quellen:[...sources].slice(0, 12).map(([url, titel]) => ({url, titel})), suchen:queries, input:inp, at:Date.now()});
+    if (msg.stop_reason === 'max_tokens') throw new Error('Die Antwort war zu lang und wurde abgeschnitten.');
+    messages = messages.concat([{role:'assistant', content:msg.content}]);
+    if (msg.stop_reason !== 'pause_turn') messages.push({role:'user', content:'Bitte gib dein Ergebnis jetzt über das Werkzeug brennplan_ergebnis zurück.'});
+  }
+  throw new Error('Die KI hat kein Ergebnis geliefert.');
+}
+function aiErrorText(e){
+  const st = e && e.status;
+  if (st === 401) return 'Der API-Schlüssel wurde abgelehnt. Bitte prüf ihn in der Anthropic Console.';
+  if (st === 429) return 'Zu viele Anfragen oder Guthaben aufgebraucht. Versuch es gleich noch mal.';
+  if (st === 400) return 'Die Anfrage wurde nicht angenommen: ' + (e.message || '');
+  if (st >= 500) return 'Der KI-Dienst ist gerade nicht erreichbar. Versuch es gleich noch mal.';
+  if (e && /Failed to fetch|NetworkError|Load failed|import/i.test(String(e.message))) return 'Keine Verbindung – bist du online? Die KI-Suche braucht Internet.';
+  return (e && e.message) || String(e);
+}
+
+// ---- Plan aus dem Ergebnis ----
+function aiForm(res){
+  const inp = res.input || aiInput, typ = res.ton.typ;
+  const clay = (typ === 'steingut' || typ === 'irdenware' || typ === 'raku') ? 'steingut' : 'steinzeug';
+  const c = CLAYS[clay], b = res.brand;
+  const cmin = num(res.ton.brenn_min) > 0 ? num(res.ton.brenn_min) : c.min, cmax = num(res.ton.brenn_max) > 0 ? num(res.ton.brenn_max) : c.max;
+  const end = r5(num(b.endtemperatur) > 0 ? num(b.endtemperatur) : (cmin + cmax)/2);
+  return {clay, mm:num(inp.mm, 8), fire:inp.fire, moist:false,
+    schrueh: inp.fire === 'schrueh' ? end : (num(res.ton.schruehtemperatur) > 0 ? r5(num(res.ton.schruehtemperatur)) : c.schrueh),
+    cmin, cmax, glaze:'custom', end, hold:Math.max(0, Math.round(num(b.haltezeit_min, 10))), final:Math.max(10, r5(num(b.rate_endphase, 60)) || 60),
+    cool:['none','matt','slow','kristall'].includes(b.abkuehlung) ? b.abkuehlung : 'none', glazeWet:false};
+}
+function aiPlanName(res, f){
+  const g = (res.glasuren || []).map(x => x.name).filter(Boolean).join(' + ');
+  const fire = {glasur:'Glasurbrand', schrueh:'Schrühbrand', einbrand:'Einbrand'}[f.fire];
+  return `${fire} ${res.ton.name || CLAYS[f.clay].name}${g && f.fire !== 'schrueh' ? ' – ' + g : ''} ${f.fire === 'schrueh' ? f.schrueh : f.end} °C`;
+}
+function aiPlan(res, src){
+  const f = aiForm(res);
+  if (src === 'ki' && res.ki_segmente && res.ki_segmente.length){
+    const segs = res.ki_segmente.filter(x => num(x.ziel) > 0).map(x => ({rate: num(x.rate) > 0 ? Math.round(num(x.rate)) : 'max', target:Math.round(num(x.ziel)), hold:Math.max(0, Math.round(num(x.halten, 0))), note:x.zweck || ''}));
+    return {form:f, plan:{name:aiPlanName(res, f) + ' (KI)', startTemp:20, segments:segs, notes:[res.brand.begruendung].filter(Boolean), msgs:[]}};
+  }
+  const pl = generate(f); pl.name = aiPlanName(res, f);
+  if (res.brand.begruendung) pl.notes.unshift(res.brand.begruendung);
+  return {form:f, plan:pl};
+}
+function importAiPlan(){
+  if (!aiRes) return;
+  const {form, plan} = aiPlan(aiRes, aiPlanSrc);
+  editor.form = Object.assign(defaultForm(), form);
+  editor.plan = Object.assign({startTemp:20}, plan);
+  saveEditor(); formToInputs(); renderPlan(); showTab('plan'); window.scrollTo(0, 0);
+}
+
+// ---- Anzeige ----
+const yesNoTone = v => /^(ja|yes)/i.test(String(v).trim()) ? 'sage' : /^(nein|no)/i.test(String(v).trim()) ? 'plum' : 'ochre';
+function renderAi(){
+  $('#a_clay').value = aiInput.clay; $('#a_glazes').value = aiInput.glazes; $('#a_mm').value = aiInput.mm;
+  $('#a_fire').value = aiInput.fire; $('#a_wish').value = aiInput.wish;
+  if (document.activeElement !== $('#a_key')) $('#a_key').value = aiCfg.key;
+  $('#a_model').value = aiCfg.model; $('#a_web').checked = !!aiCfg.web;
+  $('#a_go').disabled = aiBusy; $('#a_local').disabled = aiBusy;
+  if (!$('#tab-ai').dataset.saved){ $('#tab-ai').dataset.saved = 1; renderAiSaved(); }
+  if (!aiRes || aiBusy) return;
+  const R = aiRes, t = R.ton;
+  const hasKi = R.ki_segmente && R.ki_segmente.length;
+  if (!hasKi) aiPlanSrc = 'regeln';
+  const {form, plan} = aiPlan(R, aiPlanSrc);
+  const prof = buildProfile(plan, 20, settings.tau, settings.open);
+  const pc = planCone(prof), en = energyOf(prof);
+  const srcBadge = R.quelle === 'ki' ? statusBadge('done', R.web ? 'KI mit Websuche' : 'KI ohne Websuche') : statusBadge('idle', 'Lokale Schätzung');
+  const confTone = {hoch:'sage', mittel:'ochre', niedrig:'plum'}[R.sicherheit] || 'clay';
+  const range = (a, b) => (num(a) > 0 && num(b) > 0) ? `${Math.round(a)}–${Math.round(b)}&#8239;°C` : '–';
+  const found = v => v ? '<span class="badge sage">' + icon('sparkle', 14) + 'Herstellerdaten</span>' : '<span class="badge ochre">' + icon('bell', 14) + 'geschätzt</span>';
+
+  const saved = aiSaved.find(x => x.id === R.id);
+  let h = `<div class="card"><div class="btns" style="margin:0 0 14px;align-items:flex-end">
+      <div style="flex:1;min-width:200px"><label for="as_name" style="margin-top:0">Name der Suche</label><input id="as_name" value="${esc(saved ? saved.name : (R.saveName || plan.name))}"></div>
+      <button class="btn${saved ? '' : ' primary'}" id="as_save">${icon(saved ? 'sparkle' : 'plus', 18)}${saved ? 'Gespeichert – aktualisieren' : 'Suche speichern'}</button></div>
+    <div class="phase" style="margin-bottom:6px">${srcBadge}<span class="badge ${confTone}">Sicherheit: ${esc(R.sicherheit || '–')}</span></div>
+    <h2 style="margin-top:6px">${esc(plan.name)}</h2>
+    ${R.suchen && R.suchen.length ? `<div class="queries">gesucht: ${R.suchen.slice(0, 6).map(esc).join(' · ')}</div>` : ''}
+    ${msgHtml((R.warnungen || []).map(w => ['warn', w]))}</div>`;
+
+  // Ton & Glasuren
+  h += `<div class="card"><h2>Ton &amp; Glasur</h2><table class="facts"><tbody>
+    <tr><td>Ton</td><td><b>${esc(t.name || '–')}</b>${t.hersteller ? ' · ' + esc(t.hersteller) : ''}<br>${found(t.daten_gefunden)}</td></tr>
+    <tr><td>Tonart</td><td>${esc(t.typ)}</td></tr>
+    <tr><td>Brennbereich</td><td><b>${range(t.brenn_min, t.brenn_max)}</b>${num(t.schruehtemperatur) > 0 ? ' · Schrühen ca. ' + Math.round(t.schruehtemperatur) + '&#8239;°C' : ''}</td></tr>
+    ${t.farbe_gebrannt ? `<tr><td>Brennfarbe</td><td>${esc(t.farbe_gebrannt)}</td></tr>` : ''}
+    ${t.hinweise ? `<tr><td>Hinweis</td><td>${esc(t.hinweise)}</td></tr>` : ''}`;
+  (R.glasuren || []).forEach((g, i) => {
+    h += `<tr><td>Glasur ${R.glasuren.length > 1 ? i+1 : ''}</td><td><b>${esc(g.name)}</b>${g.hersteller ? ' · ' + esc(g.hersteller) : ''}<br>
+      ${range(g.brenn_min, g.brenn_max)}${g.kegel ? ' · ' + esc(g.kegel) : ''}${g.oberflaeche ? ' · ' + esc(g.oberflaeche) : ''}<br>
+      ${g.lebensmittelecht ? '<span class="hint">Lebensmittel: ' + esc(g.lebensmittelecht) + '</span><br>' : ''}${found(g.daten_gefunden)}${g.hinweise ? '<div class="hint">' + esc(g.hinweise) + '</div>' : ''}</td></tr>`;
+  });
+  h += `</tbody></table></div>`;
+
+  // Brennkurve
+  h += `<div class="card"><h2>Beste Brennkurve</h2>
+    ${hasKi ? `<label for="a_src">Kurve</label><select id="a_src"><option value="regeln">Nach Brennplaner-Regeln (mit den gefundenen Daten)</option><option value="ki">Vorschlag der KI</option></select>` : ''}
+    <div class="kpis" style="margin-top:14px">${kpiHtml([
+      ['Höchsttemperatur', Math.round(prof.peakT) + '&#8239;°C', R.brand.begruendung ? '' : ''],
+      ['Orton-Kegel', pc && pc.c ? '≈ ' + pc.c[0] : '–', pc ? coneSub(pc) : ''],
+      ['Programmdauer', fmtDur(prof.progEnd), 'Öffnen nach ca. ' + fmtDur(prof.openTime)],
+      ['Strom (geschätzt)', fmtKwh(en.total), 'ca. ' + fmtEur(en.total * settings.price)],
+    ])}</div>
+    ${R.brand.begruendung ? `<div class="msg info">${icon('sparkle', 20)}<span>${esc(R.brand.begruendung)}</span></div>` : ''}
+    ${msgHtml((plan.msgs || []).concat(shortMsgs(en)))}
+    <div class="chart" id="ai_chart"></div>
+    <div class="legend"><span><i style="border-color:var(--terra)"></i>Aufheizen</span><span><i class="thick" style="border-color:var(--ochre)"></i>Haltezeit</span><span><i class="dash" style="border-color:var(--plum)"></i>Abkühlen</span></div>
+    <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>#</th><th class="num">Rate</th><th class="num">Ziel</th><th class="num">Halten</th><th>Zweck</th></tr></thead><tbody>
+    ${plan.segments.map((sg, i) => `<tr><td>${i+1}</td><td class="num">${isMaxRate(sg.rate) ? 'max' : sg.rate + '&#8239;°C/h'}</td><td class="num"><b>${sg.target}&#8239;°C</b></td><td class="num">${sg.hold ? sg.hold + '&#8239;min' : '–'}</td><td class="note">${esc(sg.note || '')}</td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="btns"><button class="btn primary" id="a_import">${icon('play', 18)}In Brennplan übernehmen</button></div></div>`;
+
+  // Eigenschaften
+  const E = R.eigenschaften || {};
+  h += `<div class="card"><h2>So wird die fertige Ware</h2><div class="props">` +
+    AI_PROP_KEYS.map(([k, lbl, ic], i) => `<div class="prop${i === 0 ? ' big' : ''}">${icon(ic, 20)}<div><div class="k">${lbl}</div><div class="v">${esc(E[k] || '–')}</div></div></div>`).join('') + `</div>
+    ${E.sonstiges ? `<div class="msg info">${icon('moon', 20)}<span>${esc(E.sonstiges)}</span></div>` : ''}
+    <div class="hint">${R.quelle === 'ki' ? 'Werte von der KI zusammengetragen – bei Lebensmitteln und Frostfestigkeit zählt die Angabe des Herstellers und im Zweifel ein eigener Test.' : 'Richtwerte je Tonart und Brenntemperatur. Für verbindliche Werte die Herstellerangaben nutzen.'}</div></div>`;
+
+  if (R.quellen && R.quellen.length) h += `<div class="card"><h2>Quellen</h2><ul class="srcs">${R.quellen.map(q => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.titel || q.url)}</a></li>`).join('')}</ul></div>`;
+
+  $('#a_result').innerHTML = h;
+  if ($('#a_src')){ $('#a_src').value = aiPlanSrc; $('#a_src').addEventListener('change', e => { aiPlanSrc = e.target.value; renderAi(); }); }
+  $('#a_import').addEventListener('click', importAiPlan);
+  $('#as_save').addEventListener('click', saveAiSearch);
+  $('#as_name').addEventListener('input', e => { R.saveName = e.target.value; });
+  drawChart($('#ai_chart'), {xMin:0, xMax:prof.openTime*1.02, yMax:yMaxFor(prof.peakT),
+    xFmt:(x, long) => long ? 'nach ' + fmtDur(x) : (Number.isInteger(x) ? x + ' h' : fmtDur(x).replace(' h','')),
+    series:curveSeries(prof, 'Programm'), notes:kneeNotes(prof, prof.openTime)});
+}
+function setAiStatus(html){ $('#a_status').innerHTML = html; }
+
+/* ---- Gespeicherte Suchen ---- */
+let aiSaved = load('bp_ai_saved', []);
+const aiId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function saveAiSearch(){
+  if (!aiRes) return;
+  if (!aiRes.id) aiRes.id = aiId();
+  const name = ($('#as_name') && $('#as_name').value.trim()) || aiPlan(aiRes, 'regeln').plan.name;
+  const rec = JSON.parse(JSON.stringify(aiRes)); rec.name = name; rec.savedAt = Date.now(); rec.planSrc = aiPlanSrc;
+  const i = aiSaved.findIndex(x => x.id === rec.id);
+  if (i >= 0) aiSaved[i] = rec; else aiSaved.unshift(rec);
+  store('bp_ai_saved', aiSaved); store('bp_ai_last', aiRes);
+  setAiStatus(msgHtml([['ok', `${i >= 0 ? 'Aktualisiert' : 'Gespeichert'}: „${name}“.`]]));
+  renderAiSaved(); renderAi();
+}
+function renderAiSaved(){
+  $('#as_list').innerHTML = aiSaved.length ? aiSaved.map(x => {
+    const d = new Date(x.at || x.savedAt);
+    const src = x.quelle === 'ki' ? (x.web ? 'KI mit Websuche' : 'KI') : 'Lokale Schätzung';
+    return `<div class="lib-item${aiRes && aiRes.id === x.id ? ' sel' : ''}"><div class="n"><b>${esc(x.name)}</b><span>${pad2(d.getDate())}.${pad2(d.getMonth()+1)}.${d.getFullYear()} · ${src} · ${esc(x.ton && x.ton.name || '')}</span></div>
+      <button class="btn small" data-ao="${x.id}">Öffnen</button><button class="btn small quiet" data-ad="${x.id}" aria-label="Suche löschen" title="Löschen">${icon('close', 16)}</button></div>`;
+  }).join('') : '<div class="hint">Noch keine gespeicherten Suchen. Nach einer Suche oben rechts auf „Suche speichern“ klicken.</div>';
+}
+$('#as_list').addEventListener('click', e => {
+  const o = e.target.closest('[data-ao]'), d = e.target.closest('[data-ad]');
+  if (o){
+    const x = aiSaved.find(y => y.id === o.dataset.ao); if (!x) return;
+    aiRes = JSON.parse(JSON.stringify(x)); aiPlanSrc = x.planSrc || 'regeln';
+    if (x.input){ aiInput = Object.assign({}, aiInput, x.input); store('bp_ai_input', aiInput); }
+    store('bp_ai_last', aiRes); setAiStatus(''); renderAiSaved(); renderAi();
+    $('#a_result').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  if (d){
+    const x = aiSaved.find(y => y.id === d.dataset.ad);
+    if (x && confirm(`Gespeicherte Suche „${x.name}“ löschen?`)){ aiSaved = aiSaved.filter(y => y !== x); store('bp_ai_saved', aiSaved); renderAiSaved(); renderAi(); }
+  }
+});
+$('#as_export').addEventListener('click', () => {
+  if (!aiSaved.length){ setAiStatus(msgHtml([['info', 'Noch nichts gespeichert, das exportiert werden könnte.']])); return; }
+  downloadFile('brennplaner_suchen.json', JSON.stringify({type:'brennplaner-suchen', v:1, suchen:aiSaved}, null, 2), 'application/json');
+});
+$('#as_import').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const d = JSON.parse(t), list = Array.isArray(d) ? d : (d.suchen || (d.ton ? [d] : null));
+    if (!list) throw new Error('keine gespeicherten Suchen gefunden');
+    let n = 0;
+    list.forEach(x => { if (!x || !x.ton || !x.brand) return; if (!x.id || aiSaved.some(y => y.id === x.id)) x.id = aiId(); x.name = x.name || 'Importierte Suche'; aiSaved.unshift(x); n++; });
+    store('bp_ai_saved', aiSaved); renderAiSaved();
+    setAiStatus(msgHtml([['ok', `${n} Suche${n === 1 ? '' : 'n'} importiert.`]]));
+  }).catch(err => setAiStatus(msgHtml([['err', 'Datei konnte nicht gelesen werden: ' + err.message]])));
+  e.target.value = '';
+});
+
+async function runAi(useAi){
+  const inp = readAiInput();
+  if (!inp.clay && !inp.glazes){ setAiStatus(msgHtml([['warn', 'Trag mindestens den Ton oder eine Glasur ein.']])); return; }
+  if (useAi && !aiCfg.key){ setAiStatus(msgHtml([['warn', 'Für die KI-Suche brauchst du einen API-Schlüssel (unten links). Ohne Schlüssel kannst du „Ohne KI schätzen“ nutzen.']])); $('#a_key').focus(); return; }
+  if (!useAi){ aiRes = localEstimate(inp); aiRes.id = aiId(); store('bp_ai_last', aiRes); renderAiSaved(); aiPlanSrc = 'regeln'; setAiStatus(''); renderAi(); return; }
+  aiBusy = true; renderAi();
+  setAiStatus(`<div class="card"><div class="ai-busy"><span class="dot"></span>Die KI sucht nach Herstellerdaten und rechnet die Brennkurve … das dauert meist 20–60 Sekunden.</div></div>`);
+  try {
+    aiRes = await aiSearch(inp); aiRes.id = aiId(); store('bp_ai_last', aiRes); renderAiSaved(); aiPlanSrc = 'regeln'; setAiStatus('');
+  } catch(e){
+    setAiStatus(msgHtml([['err', aiErrorText(e)]]));
+  } finally { aiBusy = false; renderAi(); }
+}
+$('#a_go').addEventListener('click', () => runAi(true));
+$('#a_local').addEventListener('click', () => runAi(false));
+$('#a_key').addEventListener('change', e => { aiCfg.key = e.target.value.trim(); store('bp_ai', aiCfg); });
+$('#a_model').addEventListener('change', e => { aiCfg.model = e.target.value; store('bp_ai', aiCfg); });
+$('#a_web').addEventListener('change', e => { aiCfg.web = e.target.checked; store('bp_ai', aiCfg); });
+$('#a_forget').addEventListener('click', () => { aiCfg.key = ''; store('bp_ai', aiCfg); $('#a_key').value = ''; setAiStatus(msgHtml([['ok', 'API-Schlüssel gelöscht.']])); });
+['#a_clay','#a_glazes','#a_mm','#a_fire','#a_wish'].forEach(id => $(id).addEventListener('change', readAiInput));
+
+/* ================= Tabs & Start ================= */
+function showTab(name){
+  $$('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab===name));
+  $$('.tab').forEach(t => t.classList.toggle('active', t.id==='tab-'+name));
+  store('bp_tab', name);
+  if (name==='live') renderLive(); else if (name==='cones') renderCones(); else if (name==='ai') renderAi(); else renderPlanResults();
+}
+$$('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+fillGlazeSelect();
+syncSettingsInputs();
+formToInputs();
+renderPlan();
+renderLibrary();
+showTab(load('bp_tab','plan'));
+setInterval(() => { if ($('#tab-live').classList.contains('active')) renderLive(); }, 15000);
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ($('#tab-live').classList.contains('active')) renderLive(); else if ($('#tab-cones').classList.contains('active')) renderCones(); else if ($('#tab-ai').classList.contains('active')) renderAi(); else renderPlanResults(); }, 150); });
+</script>
+</body>
+</html>
