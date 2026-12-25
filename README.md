@@ -12,7 +12,8 @@
 - **PID-Programm (C / T)** ausgeben und eingeben, die Umrechnung in °C/h läuft in beide Richtungen
 - **Live-Brennverlauf** mit Soll, Ist, Abweichung und Prognose
 - **Brandarchiv** für fertige Brände, mit Export als CSV oder JSON
-- **Datensicherung**: alle Pläne, Brände und Suchen in einer Datei sichern und wiederherstellen
+- **Ton-Rechner** für gedrehte Gefäße: Tongewicht, Größe und Füllvolumen nach dem Brand aus dem Querschnitt
+- **Datensicherung**: alle Pläne, Brände, Suchen und Gefäßformen in einer Datei sichern und wiederherstellen
 - **Orton-Kegel** 022 bis 13 als Bild und Tabelle
 - **Stromverbrauch und Kosten** schätzen
 - **KI-Suche** nach Ton und Glasur mit Brennkurve und Materialeigenschaften (optional, braucht einen eigenen API-Schlüssel)
@@ -129,20 +130,37 @@ Der Knopf oben rechts wechselt zwischen **Automatisch**, **Tageslicht** und **Gl
 
 Die Karte **Datensicherung** findest du unten im Tab **Brennplan erstellen**.
 
-1. **Alles sichern** lädt eine Datei mit allen Plänen, Bränden, Suchen und Einstellungen herunter.
+1. **Alles sichern** lädt eine Datei mit allen Plänen, Bränden, Suchen, Gefäßformen und Einstellungen herunter.
 2. **Wiederherstellen** öffnet so eine Datei und zeigt zuerst, was darin steckt. Erst **Jetzt wiederherstellen** übernimmt die Daten.
 
-- Gespeicherte Pläne, Brände und Suchen werden ergänzt, nichts wird gelöscht. Was schon da ist, kommt nicht doppelt.
-- Gibt es einen Plan mit gleichem Namen, aber anderen Werten, bleiben beide. Der aus der Datei heißt dann „… (Sicherung)“.
+- Gespeicherte Pläne, Brände, Suchen und Formen werden ergänzt, nichts wird gelöscht. Was schon da ist, kommt nicht doppelt.
+- Gibt es einen Plan oder eine Form mit gleichem Namen, aber anderen Werten, bleiben beide. Der Eintrag aus der Datei heißt dann „… (Sicherung)“.
 - Liegt derselbe Brand oder dieselbe Suche in zwei Ständen vor, bleibt der zuletzt gespeicherte.
-- Mit dem Häkchen ersetzt du auch den aktuellen Plan, den laufenden Brand und die Einstellungen.
+- Mit dem Häkchen ersetzt du auch den aktuellen Plan, den laufenden Brand, die Form im Ton-Rechner und die Einstellungen.
 - Der API-Schlüssel ist nicht in der Datei. Trag ihn auf einem neuen Rechner neu ein.
+
+### 9. Ton-Rechner für gedrehte Gefäße
+
+![Querschnitt einer Schale mit Tongewicht und Füllvolumen](docs/bilder/12-ton-rechner.png)
+
+Der Rechner ermittelt aus dem Querschnitt, wie viel weichen Ton du brauchst und wie groß das Gefäß nach dem Brand ist.
+
+1. **Vorlage** wählen, zum Beispiel Becher, Müslischale, Teller oder Vase.
+2. Festlegen, ob die Größenangaben für **feucht gedreht** oder **fertig gebrannt** gelten. Mit „fertig gebrannt“ gibst du die Wunschgröße ein und siehst, wie groß du drehen musst.
+3. **Form anpassen**: Punkte am rechten Rand ziehen oder Höhe und Durchmesser in die Tabelle eintragen. Ein Doppelklick in die Zeichnung setzt einen neuen Punkt.
+4. **Wandstärke**, **Bodenstärke** und bei Bedarf den **Fußring** eintragen.
+5. **Trocken- und Brennschwindung** aus dem Datenblatt deines Tons übernehmen. Steht dort nur die Gesamtschwindung, trag sie bei Brennschwindung ein und setz die Trockenschwindung auf 0.
+6. **Zugabe** fürs Abdrehen und das Gewicht von Henkeln ergänzen.
+
+Du bekommst das Gewicht des weichen Tons, alle Abmessungen feucht und gebrannt sowie das Füllvolumen nach dem Brand, randvoll und bis zu deiner Füllhöhe. Die gestrichelte Linie zeigt die jeweils andere Größe.
+
+Die **Dichte** des weichen Tons ist mit 2,0 g/cm³ vorbelegt. Genauer wird es, wenn du einen Würfel von 5 × 5 × 5 cm wiegst und die Gramm durch 125 teilst.
 
 ---
 
 ## Wo deine Daten liegen
 
-Pläne, Brände und Suchen speichert die App **nur in deinem Browser** (localStorage). Das heißt:
+Pläne, Brände, Suchen und Gefäßformen speichert die App **nur in deinem Browser** (localStorage). Das heißt:
 
 - Ein anderer Browser oder ein anderes Gerät sieht sie nicht.
 - Wenn du die Website-Daten im Browser löschst, sind sie weg.
@@ -155,6 +173,7 @@ Sichere deine Daten deshalb regelmäßig über **Alles sichern** (siehe Abschnit
 - Alle Werte sind **Richtwerte**. Angaben der Hersteller von Ton, Glasur und Ofen haben Vorrang.
 - **Stromverbrauch** und **Abkühlzeit** sind Modellwerte. Beim Verbrauch sind etwa ±30 % Abweichung möglich.
 - Schafft der Ofen eine Rate nicht, warnt die App. Die angezeigte Dauer berücksichtigt das nicht.
+- **Tongewicht und Füllvolumen** hängen von Schwindung, Tondichte und Zugabe ab. Die Vorgaben sind Richtwerte, nimm besser die Werte aus dem Datenblatt deines Tons.
 - Die **Kegeltemperaturen** sind Richtwerte. Maßgeblich ist die aktuelle Tabelle von Orton.
 - Ob ein Gefäß für Lebensmittel geeignet ist, kann die App nicht feststellen. Das klärt nur die Herstellerangabe oder ein Labortest.
 - Lass den Ofen während des Brands nicht unbeaufsichtigt und verlass dich nicht allein auf die App.

@@ -75,7 +75,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px
 .brand small{display:block;font:600 19px/1 var(--font-hand);color:var(--terra);margin-top:2px}
 nav{display:flex;gap:6px;flex:1;order:2;min-width:0}
 .themebtn{order:3;margin-left:auto}
-@media (max-width:820px){.themebtn{order:2} nav{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} nav::-webkit-scrollbar{display:none} nav button{white-space:nowrap} header{gap:10px 12px;padding:10px 16px}}
+@media (max-width:1080px){.themebtn{order:2} nav{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} nav::-webkit-scrollbar{display:none} nav button{white-space:nowrap} header{gap:10px 12px;padding:10px 16px}}
 @media (max-width:480px){.themebtn span{display:none}}
 nav button{display:inline-flex;align-items:center;gap:6px;min-height:44px;border:2px solid var(--clay-400);background:var(--clay-0);color:var(--ink);padding:0 16px;border-radius:var(--og-wobble);font:800 15px/1 var(--font-sans);cursor:pointer}
 nav button:hover{background:var(--clay-100)}
@@ -205,6 +205,13 @@ ul.notes li::marker{color:var(--terra)}
 .strip .cn{cursor:pointer}
 .strip .cn:hover .body{stroke:var(--terra);stroke-width:2}
 
+/* ---------- Ton-Rechner ---------- */
+.potdraw svg{display:block;max-width:100%}
+.potdraw .pt{font:600 12px var(--font-sans);fill:var(--ink-muted)} .potdraw .pt.b{font-size:13px;font-weight:800;fill:var(--ink)}
+.potdraw .ph{cursor:grab;touch-action:none} .potdraw .ph:active{cursor:grabbing}
+.potdraw .dot{fill:var(--clay-0);stroke:var(--terra-strong);stroke-width:3}
+.potdraw .ph:hover .dot{fill:var(--glow)}
+
 /* ---------- KI-Suche ---------- */
 .props{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .prop{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--clay-200);border-radius:var(--og-wobble);padding:12px 14px;background:var(--clay-50)}
@@ -225,7 +232,7 @@ ul.notes li::marker{color:var(--terra)}
   body.print-archive #tab-live,body.print-archive #tab-live .grid,body.print-archive #tab-live .grid>div{display:block!important}
   body.print-archive #h_list,body.print-archive #archiveCard>div:first-child{display:none!important}
   body:not(.print-archive) #tab-live{display:none!important}
-  header nav,.themebtn,.no-print,.btns,#tab-cones,#tab-ai{display:none!important}
+  header nav,.themebtn,.no-print,.btns,#tab-cones,#tab-ai,#tab-pot{display:none!important}
   body{background:#fff}
   .grid{grid-template-columns:1fr}
   .card{border:0;box-shadow:none}
@@ -240,6 +247,7 @@ ul.notes li::marker{color:var(--terra)}
     <button data-tab="plan" class="active" data-ic="vase">Brennplan erstellen</button>
     <button data-tab="live" data-ic="flame">Live-Brennverlauf</button>
     <button data-tab="cones" data-ic="cone">Orton-Kegel</button>
+    <button data-tab="pot" data-ic="wheel">Ton-Rechner</button>
     <button data-tab="ai" data-ic="sparkle">KI-Suche</button>
   </nav>
   <button class="themebtn" id="themeBtn" type="button"></button>
@@ -378,7 +386,7 @@ ul.notes li::marker{color:var(--terra)}
 
    <div class="card no-print" id="backupCard">
     <h2>Datensicherung</h2>
-    <div class="hint" style="margin:-4px 0 10px">Sichert alle gespeicherten Brennpläne, das Brandarchiv, gespeicherte Suchen, den aktuellen Plan, den laufenden Brand und die Ofen-Einstellungen in einer Datei. Der API-Schlüssel ist nicht enthalten.</div>
+    <div class="hint" style="margin:-4px 0 10px">Sichert alle gespeicherten Brennpläne, das Brandarchiv, gespeicherte Suchen und Gefäßformen, den aktuellen Plan, den laufenden Brand und die Ofen-Einstellungen in einer Datei. Der API-Schlüssel ist nicht enthalten.</div>
     <div class="btns">
       <button class="btn primary" id="b_save">Alles sichern</button>
       <label class="btn" style="margin:0;color:var(--ink);font-size:inherit">Wiederherstellen<input type="file" id="b_file" accept=".json,application/json" class="hidden"></label>
@@ -387,8 +395,8 @@ ul.notes li::marker{color:var(--terra)}
     <div id="b_preview" class="hidden">
       <h3>Sicherung wiederherstellen</h3>
       <div id="b_info"></div>
-      <label class="chk"><input type="checkbox" id="b_state"><span>Auch aktuellen Plan, laufenden Brand und Einstellungen ersetzen</span></label>
-      <div class="hint" style="margin-top:0">Gespeicherte Pläne, Brände und Suchen werden ergänzt, nicht gelöscht. Gibt es zwei Stände desselben Brands, bleibt der neuere.</div>
+      <label class="chk"><input type="checkbox" id="b_state"><span>Auch aktuellen Plan, laufenden Brand, Form im Ton-Rechner und Einstellungen ersetzen</span></label>
+      <div class="hint" style="margin-top:0">Gespeicherte Pläne, Brände, Suchen und Formen werden ergänzt, nicht gelöscht. Gibt es zwei Stände desselben Brands, bleibt der neuere.</div>
       <div class="btns">
         <button class="btn primary" id="b_go">Jetzt wiederherstellen</button>
         <button class="btn" id="b_cancel">Abbrechen</button>
@@ -606,6 +614,79 @@ ul.notes li::marker{color:var(--terra)}
     <div class="hint">Klick auf einen Kegel setzt seine Falltemperatur. Werte: Orton-Kegel (selbststehend), Richtwerte.</div>
     <h3>Tabelle</h3>
     <div class="tablewrap"><table id="c_table"></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+<!-- ================= TAB 5: TON-RECHNER ================= -->
+<section id="tab-pot" class="tab">
+ <div class="grid">
+  <div>
+   <div class="card">
+    <h2>Form</h2>
+    <label for="t_preset">Vorlage</label>
+    <select id="t_preset"></select>
+    <label for="t_basis">Größenangaben gelten für</label>
+    <select id="t_basis">
+      <option value="feucht">feucht gedreht (vor dem Trocknen)</option>
+      <option value="gebrannt">fertig gebrannt (Wunschgröße)</option>
+    </select>
+    <div class="row2">
+      <div><label for="t_H">Höhe (cm)</label><input id="t_H" type="number" step="0.5" min="1"></div>
+      <div><label for="t_D">Größter Ø (cm)</label><input id="t_D" type="number" step="0.5" min="1"></div>
+    </div>
+    <div class="hint">Höhe und Ø strecken die ganze Form. Einzelne Stellen änderst du in der Zeichnung oder in der Tabelle darunter.</div>
+    <label class="chk"><input type="checkbox" id="t_smooth">Punkte rund verbinden</label>
+   </div>
+   <div class="card">
+    <h2>Wand &amp; Boden</h2>
+    <div class="row2">
+      <div><label for="t_wall">Wand unten (mm)</label><input id="t_wall" type="number" step="0.5" min="1"></div>
+      <div><label for="t_rim">Wand am Rand (mm)</label><input id="t_rim" type="number" step="0.5" min="1"></div>
+    </div>
+    <label for="t_floor">Bodenstärke (mm)</label><input id="t_floor" type="number" step="0.5" min="1">
+    <label class="chk"><input type="checkbox" id="t_foot">Fußring ausgedreht</label>
+    <div class="row2" id="t_footBox">
+      <div><label for="t_footH">Fußring Höhe (mm)</label><input id="t_footH" type="number" step="0.5" min="0"></div>
+      <div><label for="t_footW">Fußring Breite (mm)</label><input id="t_footW" type="number" step="0.5" min="1"></div>
+    </div>
+   </div>
+   <div class="card">
+    <h2>Ton &amp; Schwindung</h2>
+    <label for="t_clay">Tonart</label>
+    <select id="t_clay"></select>
+    <div class="row2">
+      <div><label for="t_dry">Trocken&shy;schwindung (%)</label><input id="t_dry" type="number" step="0.1" min="0" max="25"></div>
+      <div><label for="t_fire">Brenn&shy;schwindung (%)</label><input id="t_fire" type="number" step="0.1" min="0" max="25"></div>
+    </div>
+    <div class="hint" id="t_shrinkHint"></div>
+    <label for="t_dens">Dichte weicher Ton (g/cm³)</label><input id="t_dens" type="number" step="0.05" min="1" max="3">
+    <div class="hint">Genauer: einen Würfel von 5 × 5 × 5 cm wiegen und die Gramm durch 125 teilen.</div>
+    <div class="row2">
+      <div><label for="t_waste">Zugabe Abdrehen (%)</label><input id="t_waste" type="number" step="1" min="0" max="200"></div>
+      <div><label for="t_extra">Henkel &amp; Co. (g feucht)</label><input id="t_extra" type="number" step="5" min="0"></div>
+    </div>
+    <label for="t_margin">Füllhöhe unter dem Rand (mm, gebrannt)</label><input id="t_margin" type="number" step="1" min="0">
+   </div>
+  </div>
+  <div>
+   <div class="card">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Querschnitt</h2><input id="t_name" style="max-width:420px" aria-label="Name der Form"></div>
+    <div class="kpis" id="t_kpis"></div>
+    <div id="t_msgs"></div>
+    <div class="potdraw" id="t_draw"><svg role="img" aria-label="Querschnitt des Gefäßes"><g id="t_g"></g><g id="t_h"></g></svg></div>
+    <div class="legend" id="t_legend"></div>
+    <div class="hint">Punkte am rechten Rand ziehen, um die Form zu ändern. Doppelklick auf die Zeichnung setzt einen neuen Punkt.</div>
+    <h3>Abmessungen</h3>
+    <div class="tablewrap"><table id="t_sizes"></table></div>
+    <h3>Punkte der Außenform</h3>
+    <div class="tablewrap"><table id="t_pts"></table></div>
+    <div class="btns"><button class="btn" id="t_add">+ Punkt</button><button class="btn primary" id="t_save">Form speichern</button></div>
+    <div id="t_msg"></div>
+   </div>
+   <div class="card">
+    <h2>Gespeicherte Formen</h2>
+    <div id="t_lib"></div>
    </div>
   </div>
  </div>
@@ -1745,7 +1826,7 @@ const kpiHtml = k => k.map(([a,b,c]) => `<div class="kpi"><div class="k">${a}</d
 const msgHtml = m => m.map(([t,x]) => `<div class="msg ${t}" ${t==='err'?'role="alert"':''}>${icon(MSG_ICON[t]||'moon', 20)}<span>${esc(x)}</span></div>`).join('');
 
 /* ================= Ofenglut-Icons ================= */
-const ICONS = {"kiln":["M5 20V11a7 7 0 0 1 14 0v9","M3.5 20.5h17","M9.5 20v-5a2.5 2.5 0 0 1 5 0v5","M12 4V2.2"],"flame":["M12 21c-3.6 0-6-2.4-6-5.6 0-3.1 2.2-4.6 3.2-7.4.4 1.6 1.3 2.6 2.3 3.1C11.6 7.6 12.6 4.6 15 3c-.3 2.9 1 4.6 2.2 6.4.9 1.4 1.8 2.8 1.8 4.8C19 18.2 16 21 12 21z","M12 18c-1.4 0-2.4-1-2.4-2.3 0-1.4 1.2-2.2 1.8-3.4.8 1 3 2 3 3.6 0 1.2-1 2.1-2.4 2.1z"],"thermometer":["M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z","M12 9v8","M16.5 6h2","M16.5 9.5h2"],"hourglass":["M7 3h10","M7 21h10","M8 3c0 4 4 5.5 4 9s-4 5-4 9","M16 3c0 4-4 5.5-4 9s4 5 4 9","M10 19h4"],"moon":["M19.5 14.8A7.8 7.8 0 0 1 9.2 4.5a7.8 7.8 0 1 0 10.3 10.3z","M17 3.5v3","M15.5 5h3"],"sprout":["M12 21v-9","M12 12c0-4 2.6-6.5 7-6.5 0 4.3-2.8 6.5-7 6.5z","M12 14.5c0-3-2.2-5-5.5-5 0 3.3 2.2 5 5.5 5z","M7 21h10"],"vase":["M9 3h6","M9.6 3c0 2-2.6 3.4-2.6 7.5 0 4.6 2 8 2.6 10.5h4.8c.6-2.5 2.6-5.9 2.6-10.5C17 6.4 14.4 5 14.4 3","M7.4 12.5c3 .8 6.2.8 9.2 0"],"sparkle":["M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z","M19 17.5v3","M17.5 19h3"],"bell":["M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z","M10 21a2 2 0 0 0 4 0"],"cone":["M8.8 20.5 10.5 11c.5-3 2.6-5.4 5.7-5.8-1.6 1.6-2.4 3.6-2.6 6.4l.6 8.9","M5.5 20.5h13"],"play":["M8 5.5v13l10.5-6.5z"],"pause":["M9 5.5v13","M15 5.5v13"],"stop":["M7 6.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H7a.5.5 0 0 1-.5-.5V7a.5.5 0 0 1 .5-.5z"],"plus":["M12 5v14","M5 12h14"],"close":["M6.5 6.5l11 11","M17.5 6.5l-11 11"],"clock":["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z","M12 7.5V12l3 2"],"minus":["M5 12h14"]};
+const ICONS = {"kiln":["M5 20V11a7 7 0 0 1 14 0v9","M3.5 20.5h17","M9.5 20v-5a2.5 2.5 0 0 1 5 0v5","M12 4V2.2"],"flame":["M12 21c-3.6 0-6-2.4-6-5.6 0-3.1 2.2-4.6 3.2-7.4.4 1.6 1.3 2.6 2.3 3.1C11.6 7.6 12.6 4.6 15 3c-.3 2.9 1 4.6 2.2 6.4.9 1.4 1.8 2.8 1.8 4.8C19 18.2 16 21 12 21z","M12 18c-1.4 0-2.4-1-2.4-2.3 0-1.4 1.2-2.2 1.8-3.4.8 1 3 2 3 3.6 0 1.2-1 2.1-2.4 2.1z"],"thermometer":["M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z","M12 9v8","M16.5 6h2","M16.5 9.5h2"],"hourglass":["M7 3h10","M7 21h10","M8 3c0 4 4 5.5 4 9s-4 5-4 9","M16 3c0 4-4 5.5-4 9s4 5 4 9","M10 19h4"],"moon":["M19.5 14.8A7.8 7.8 0 0 1 9.2 4.5a7.8 7.8 0 1 0 10.3 10.3z","M17 3.5v3","M15.5 5h3"],"sprout":["M12 21v-9","M12 12c0-4 2.6-6.5 7-6.5 0 4.3-2.8 6.5-7 6.5z","M12 14.5c0-3-2.2-5-5.5-5 0 3.3 2.2 5 5.5 5z","M7 21h10"],"vase":["M9 3h6","M9.6 3c0 2-2.6 3.4-2.6 7.5 0 4.6 2 8 2.6 10.5h4.8c.6-2.5 2.6-5.9 2.6-10.5C17 6.4 14.4 5 14.4 3","M7.4 12.5c3 .8 6.2.8 9.2 0"],"sparkle":["M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z","M19 17.5v3","M17.5 19h3"],"bell":["M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z","M10 21a2 2 0 0 0 4 0"],"cone":["M8.8 20.5 10.5 11c.5-3 2.6-5.4 5.7-5.8-1.6 1.6-2.4 3.6-2.6 6.4l.6 8.9","M5.5 20.5h13"],"play":["M8 5.5v13l10.5-6.5z"],"pause":["M9 5.5v13","M15 5.5v13"],"stop":["M7 6.5h10a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H7a.5.5 0 0 1-.5-.5V7a.5.5 0 0 1 .5-.5z"],"plus":["M12 5v14","M5 12h14"],"close":["M6.5 6.5l11 11","M17.5 6.5l-11 11"],"clock":["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z","M12 7.5V12l3 2"],"minus":["M5 12h14"],"wheel":["M7 4h10l-1.6 8.5H8.6z","M4 15.5h16","M12 15.5V20","M8 20.5h8"]};
 const icon = (name, size=20) => `<svg class="og-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${(ICONS[name]||[]).map(d => `<path d="${d}"/>`).join('')}</svg>`;
 const MSG_ICON = {err:'thermometer', warn:'bell', ok:'sparkle', info:'moon'};
 const STATUS = {
@@ -1755,7 +1836,7 @@ const STATUS = {
 const statusBadge = (st, text) => { const [tone, ic, word, pulse] = STATUS[st]; return `<span class="badge ${tone}">${pulse ? '<span class="pulse"></span>' : icon(ic, 16)}${esc(text || word)}</span>`; };
 // Navigation und Knöpfe mit Icons versehen
 $$('nav button[data-ic]').forEach(b => b.insertAdjacentHTML('afterbegin', icon(b.dataset.ic, 18)));
-[['#addSeg','plus'],['#pidAdd','plus'],['#r_add','plus'],['#toLive','play'],['#h_save','sparkle'],['#l_now','clock']].forEach(([id, ic]) => { const b = $(id); if (b){ b.textContent = b.textContent.replace(/^\+\s*/, ''); b.insertAdjacentHTML('afterbegin', icon(ic, 18)); } });
+[['#addSeg','plus'],['#pidAdd','plus'],['#r_add','plus'],['#toLive','play'],['#h_save','sparkle'],['#t_add','plus'],['#t_save','sparkle'],['#l_now','clock']].forEach(([id, ic]) => { const b = $(id); if (b){ b.textContent = b.textContent.replace(/^\+\s*/, ''); b.insertAdjacentHTML('afterbegin', icon(ic, 18)); } });
 // Tageslicht / Glutnacht
 let theme = load('bp_theme', 'auto');
 function applyTheme(){
@@ -2200,6 +2281,253 @@ $('#a_web').addEventListener('change', e => { aiCfg.web = e.target.checked; stor
 $('#a_forget').addEventListener('click', () => { aiCfg.key = ''; store('bp_ai', aiCfg); $('#a_key').value = ''; setAiStatus(msgHtml([['ok', 'API-Schlüssel gelöscht.']])); });
 ['#a_clay','#a_glazes','#a_mm','#a_fire','#a_wish'].forEach(id => $(id).addEventListener('change', readAiInput));
 
+/* ================= Ton-Rechner (gedrehte Gefäße) =================
+   Außenform = Punkte {z: Höhe, r: Radius} in mm, Rotation um die Mittelachse. */
+const POT_PRESETS = [
+  {id:'becher',   name:'Becher',           pts:[[0,39],[12,45],[105,46]],                  wall:5, rim:3.5, floor:6, foot:false, footH:4, footW:6},
+  {id:'schale',   name:'Müslischale',      pts:[[0,33],[7,35],[30,62],[70,82]],           wall:6, rim:4,   floor:7, foot:true,  footH:6, footW:7},
+  {id:'teller',   name:'Teller',           pts:[[0,75],[6,82],[17,122],[28,138]],         wall:7, rim:6,   floor:8, foot:true,  footH:5, footW:9},
+  {id:'vase',     name:'Bauchige Vase',    pts:[[0,42],[75,72],[155,36],[190,30],[210,40]], wall:6, rim:5, floor:8, foot:false, footH:5, footW:8},
+  {id:'krug',     name:'Krug',             pts:[[0,52],[60,74],[135,54],[170,48],[185,53]], wall:6, rim:5, floor:8, foot:false, footH:5, footW:8},
+  {id:'zylinder', name:'Zylinder',         pts:[[0,50],[120,50]],                         wall:6, rim:6,   floor:7, foot:false, footH:5, footW:7},
+];
+const POT_CLAYS = [
+  {id:'steingut',  name:'Steingut / Irdenware', dry:6, fire:1},
+  {id:'steinzeug', name:'Steinzeug',            dry:6, fire:6},
+  {id:'porzellan', name:'Porzellan',            dry:6, fire:9},
+];
+const POT_NUM = {wall:[1,60], rim:[1,60], floor:[1,60], footH:[0,60], footW:[1,80], dry:[0,25], fire:[0,25], dens:[1,3], waste:[0,200], extra:[0,20000], margin:[0,500]};
+function potFromPreset(id, keep){
+  const q = POT_PRESETS.find(x => x.id === id) || POT_PRESETS[0];
+  return Object.assign({basis:'feucht', smooth:true, clay:'steinzeug', dry:6, fire:6, dens:2, waste:15, extra:0, margin:10}, keep || {},
+    {preset:q.id, name:q.name, pts:q.pts.map(([z,r]) => ({z, r})), wall:q.wall, rim:q.rim, floor:q.floor, foot:q.foot, footH:q.footH, footW:q.footW});
+}
+const potOk = p => p && Array.isArray(p.pts) && p.pts.length >= 2 && p.pts.every(q => isFinite(q.z) && isFinite(q.r));
+let pot = load('bp_pot', null); if (!potOk(pot)) pot = potFromPreset('becher');
+let pots = load('bp_pots', []); if (!Array.isArray(pots)) pots = [];
+const savePot = () => store('bp_pot', pot);
+
+// Radius der Außenform in Höhe z: gerade Linien oder monotone Kurve ohne Überschwingen
+function potCurve(pts, smooth){
+  const n = pts.length, d = [], m = [];
+  for (let i=0;i<n-1;i++) d.push((pts[i+1].r-pts[i].r)/(pts[i+1].z-pts[i].z));
+  for (let i=0;i<n;i++){
+    if (i===0) m.push(d[0]); else if (i===n-1) m.push(d[n-2]);
+    else if (d[i-1]*d[i] <= 0) m.push(0);
+    else { const a = pts[i].z-pts[i-1].z, b = pts[i+1].z-pts[i].z, w1 = 2*b+a, w2 = b+2*a; m.push((w1+w2)/(w1/d[i-1]+w2/d[i])); }
+  }
+  return z => {
+    if (z <= pts[0].z) return pts[0].r;
+    if (z >= pts[n-1].z) return pts[n-1].r;
+    let i = 0; while (z > pts[i+1].z) i++;
+    const h = pts[i+1].z-pts[i].z, t = (z-pts[i].z)/h;
+    if (!smooth) return pts[i].r + t*(pts[i+1].r-pts[i].r);
+    const t2 = t*t, t3 = t2*t;
+    return (2*t3-3*t2+1)*pts[i].r + (t3-2*t2+t)*h*m[i] + (-2*t3+3*t2)*pts[i+1].r + (t3-t2)*h*m[i+1];
+  };
+}
+// Rechnet in den eingegebenen Maßen (mm) und skaliert danach auf feucht und gebrannt
+function potCalc(p, N=600){
+  const H = p.pts[p.pts.length-1].z, f = potCurve(p.pts, p.smooth), dz = H/N;
+  const ro = [], ri = [];
+  for (let j=0;j<=N;j++) ro.push(Math.max(1, f(j*dz)));
+  const foot = p.foot && p.footH > 0;
+  const zb = (foot ? p.footH : 0) + p.floor;          // Oberkante Boden innen
+  // Innenform: jeder Punkt der Außenform verdrängt einen Kreis mit Radius = Wandstärke
+  const tw = j => p.wall + (p.rim-p.wall)*j/N;
+  for (let j=0;j<=N;j++){
+    let r = ro[j]-tw(j); const span = Math.ceil(Math.max(p.wall, p.rim)/dz);
+    for (let i=Math.max(0,j-span); i<=Math.min(N,j+span); i++){
+      const t = tw(i), e = (i-j)*dz; if (Math.abs(e) < t) r = Math.min(r, ro[i]-Math.sqrt(t*t-e*e));
+    }
+    ri.push(Math.max(0, r));
+  }
+  // Hohlraum von oben her: unterhalb einer geschlossenen Stelle ist alles massiv
+  let zi = zb, closed = false;
+  for (let j=N;j>=0 && j*dz >= zb;j--) if (ri[j] <= 0){ zi = Math.max(zb, (j+1)*dz); break; }
+  if (zi > zb && zi < H) for (let j=0;j*dz < zi;j++) if (j*dz >= zb && ri[j] > 0) closed = true;
+  const at = (arr, z) => { const x = Math.max(0, Math.min(N, z/dz)), i = Math.min(N-1, Math.floor(x)); return arr[i]+(x-i)*(arr[i+1]-arr[i]); };
+  const vol = (arr, a, b) => {                        // Kegelstümpfe zwischen den Stützstellen
+    if (b <= a) return 0;
+    const zs = [a]; for (let j=Math.floor(a/dz)+1; j*dz < b-1e-9; j++) zs.push(j*dz); zs.push(b);
+    let v = 0; for (let k=1;k<zs.length;k++){ const x = at(arr, zs[k-1]), y = at(arr, zs[k]); v += (zs[k]-zs[k-1])*(x*x+x*y+y*y)/3; }
+    return v*Math.PI;
+  };
+  let rf = 0;
+  if (foot){ rf = Infinity; for (let j=0;j<=N && j*dz <= p.footH;j++) rf = Math.min(rf, ro[j]); rf = Math.max(0, rf-p.footW); }
+  const s = 1-(1-p.dry/100)*(1-p.fire/100);
+  const kf = p.basis === 'gebrannt' ? 1 : 1-s, kw = kf/(1-s);
+  const cavity = zi < H ? vol(ri, zi, H) : 0;
+  const clay = vol(ro, 0, H) - cavity - (foot ? Math.PI*rf*rf*Math.min(p.footH, H) : 0);
+  const level = H - p.margin/kf;                      // Füllhöhe in eingegebenen Maßen
+  const potG = clay*kw**3/1000*p.dens;
+  const msgs = [];
+  if (zi >= H || cavity <= 0) msgs.push(['err', 'Die Form hat keinen offenen Hohlraum. Wand oder Boden ist zu dick oder die Form zu schmal.']);
+  else if (closed) msgs.push(['warn', 'An der engsten Stelle berühren sich die Wände. Gerechnet wird nur mit dem Hohlraum darüber.']);
+  if (foot && rf <= 0) msgs.push(['warn', 'Der Fußring ist so breit, dass kein Hohlraum unter dem Boden bleibt.']);
+  if (cavity > 0 && level <= zi) msgs.push(['warn', 'Die Füllhöhe liegt unter dem Gefäßboden. Verringere den Abstand zum Rand.']);
+  return {H, N, dz, ro, ri, zi, rf, foot, s, kf, kw, level, msgs, potG, at,
+    turnG: potG*(1+p.waste/100), needG: potG*(1+p.waste/100) + p.extra,
+    clayWet: clay*kw**3/1000, full: cavity*kf**3/1000, fill: zi < H ? vol(ri, zi, Math.max(zi, level))*kf**3/1000 : 0,
+    cavityRaw: cavity/1000, rMax: Math.max(...ro), rRim: ro[N], rFoot: ro[0]};
+}
+const deN = (v, d) => v.toLocaleString('de-DE', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtG = g => g >= 1000 ? deN(g/1000, 2)+' kg' : Math.round(g)+' g';
+const fmtMl = v => v >= 1000 ? deN(v/1000, 2)+' l' : Math.round(v)+' ml';
+const cm = mm => deN(mm/10, 1);
+
+let potView = null, potDrag = -1;
+function renderPotDraw(R){
+  const box = $('#t_draw'), svg = box.querySelector('svg'), W = Math.max(280, box.clientWidth), other = pot.basis === 'gebrannt' ? R.kw : R.kf;   // other = zweite Größe relativ zur Eingabe
+  const ext0 = Math.max(1, other), Hg = potDrag >= 0 && potView && potView.W === W ? potView.Hg : Math.min(500, Math.max(320, W*0.6), Math.max(200, R.H*ext0*(W-120)/(2*R.rMax*ext0)+100));
+  if (potDrag < 0 || !potView || potView.W !== W){
+    const k = Math.min((W-120)/(2*R.rMax*ext0), (Hg-76)/(R.H*ext0));
+    potView = {W, Hg, k, cx:W/2, y0:Hg-34};
+  }
+  const {k, cx, y0} = potView, X = r => +(cx+r*k).toFixed(2), Y = z => +(y0-z*k).toFixed(2);
+  svg.setAttribute('width', W); svg.setAttribute('height', Hg); svg.setAttribute('viewBox', `0 0 ${W} ${Hg}`);
+  const js = []; for (let j=0;j<=R.N;j+=4) js.push(j);
+  const L = a => a.map(([r,z]) => X(r)+' '+Y(z)).join('L');
+  const outR = js.map(j => [R.ro[j], j*R.dz]);
+  const inn = R.zi < R.H ? [[0,R.zi],[R.at(R.ri,R.zi),R.zi], ...js.filter(j => j*R.dz > R.zi).map(j => [R.ri[j], j*R.dz])] : [[0,R.H]];
+  const foot = R.foot && R.rf > 0 ? [[0,pot.footH],[R.rf,pot.footH],[R.rf,0]] : [[0,0]];
+  const neg = a => a.map(([r,z]) => [-r,z]);
+  const body = 'M'+L([...outR, ...inn.slice().reverse(), ...neg(inn), ...neg(outR).reverse(), ...neg(foot).reverse(), ...foot])+'Z';
+  let g = `<defs><pattern id="potHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" style="fill:var(--terra-soft)"/><path d="M0 0V7" style="stroke:var(--terra);stroke-width:1.6;opacity:.45"/></pattern></defs>`;
+  const step = [5,10,20,50,100].find(s => s*k >= 26) || 200;
+  for (let z=0; Y(z) > 14; z+=step) g += `<line x1="44" x2="${W-12}" y1="${Y(z)}" y2="${Y(z)}" style="stroke:var(--grid);stroke-dasharray:3 4"/><text x="38" y="${Y(z)+4}" text-anchor="end" class="pt">${deN(z/10, step < 10 ? 1 : 0)}</text>`;
+  g += `<text x="38" y="${y0+20}" text-anchor="end" class="pt">cm</text>`;
+  if (R.level > R.zi && R.zi < R.H){
+    const w = [[0,R.zi],[R.at(R.ri,R.zi),R.zi], ...js.filter(j => j*R.dz > R.zi && j*R.dz < R.level).map(j => [R.ri[j], j*R.dz]), [R.at(R.ri,R.level),R.level]];
+    g += `<path d="M${L([...w, ...neg(w).reverse()])}Z" style="fill:var(--celadon);opacity:.45"/>`;
+  }
+  g += `<path d="${body}" fill="url(#potHatch)" style="stroke:var(--terra);stroke-width:2;stroke-linejoin:round"/>`;
+  if (Math.abs(other-1) > .001){
+    const o = outR.map(([r,z]) => [r*other, z*other]);
+    g += `<path d="M${L([...neg(o).reverse(), ...o])}Z" style="fill:none;stroke:var(--plum);stroke-width:2;stroke-dasharray:6 5"/>`;
+  }
+  g += `<line x1="${cx}" x2="${cx}" y1="12" y2="${y0+8}" style="stroke:var(--ink-muted);stroke-dasharray:10 4 2 4;opacity:.7"/>`;
+  g += `<text x="${cx}" y="${y0+24}" text-anchor="middle" class="pt b">Ø ${cm(2*R.rMax)} cm · Höhe ${cm(R.H)} cm · ${pot.basis === 'gebrannt' ? 'gebrannt' : 'feucht'}</text>`;
+  $('#t_g').innerHTML = g;
+  const hs = $('#t_h');
+  if (hs.children.length !== pot.pts.length) hs.innerHTML = pot.pts.map((_, i) => `<g class="ph" data-pi="${i}"><circle r="18" fill="transparent"/><circle class="dot" r="7"/></g>`).join('');
+  pot.pts.forEach((q, i) => hs.children[i].setAttribute('transform', `translate(${X(q.r)} ${Y(q.z)})`));
+}
+function renderPot(what){
+  const R = potCalc(pot);
+  renderPotDraw(R);
+  $('#t_kpis').innerHTML = kpiHtml([
+    ['Weicher Ton', fmtG(R.needG), `Gefäß ${fmtG(R.potG)} + ${pot.waste} % Zugabe` + (pot.extra ? ` + ${fmtG(pot.extra)} Henkel` : '')],
+    ['Füllvolumen', fmtMl(R.fill), `gebrannt, bis ${deN(pot.margin, 0)} mm unter Rand`],
+    ['Randvoll', fmtMl(R.full), 'gebrannt'],
+    ['Größe gebrannt', `${cm(R.H*R.kf)} cm`, `hoch, größter Ø ${cm(2*R.rMax*R.kf)} cm`],
+  ]);
+  $('#t_msgs').innerHTML = msgHtml(R.msgs);
+  const row = (n, v) => `<tr><td>${n}</td><td class="num">${cm(v*R.kw)} cm</td><td class="num"><b>${cm(v*R.kf)} cm</b></td></tr>`;
+  const mmRow = (n, v) => `<tr><td>${n}</td><td class="num">${deN(v*R.kw, 1)} mm</td><td class="num"><b>${deN(v*R.kf, 1)} mm</b></td></tr>`;
+  $('#t_sizes').innerHTML = `<thead><tr><th></th><th class="num">feucht gedreht</th><th class="num">gebrannt</th></tr></thead><tbody>`
+    + row('Höhe', R.H) + row('Größter Ø', 2*R.rMax) + row('Ø am Rand', 2*R.rRim) + row('Ø am Fuß', 2*R.rFoot) + row('Innentiefe', Math.max(0, R.H-R.zi))
+    + mmRow('Wand unten', pot.wall) + mmRow('Wand am Rand', pot.rim) + mmRow('Boden', pot.floor)
+    + `<tr><td>Randvoll</td><td class="num">${fmtMl(R.cavityRaw*R.kw**3)}</td><td class="num"><b>${fmtMl(R.full)}</b></td></tr></tbody>`;
+  $('#t_shrinkHint').textContent = `Zusammen ${deN(R.s*100, 1)} % Gesamtschwindung in der Länge. Die Werte stehen im Datenblatt des Tons. Ist dort nur die Gesamtschwindung angegeben, trag sie bei Brennschwindung ein und setz die Trockenschwindung auf 0.`;
+  $('#t_legend').innerHTML = `<span><i style="border-color:var(--terra)"></i>${pot.basis === 'gebrannt' ? 'Gebrannt' : 'Feucht gedreht'} (deine Maße)</span><span><i class="dash" style="border-color:var(--plum)"></i>${pot.basis === 'gebrannt' ? 'So groß drehen (feucht)' : 'Nach dem Brand'}</span><span><i class="thick" style="border-color:var(--celadon)"></i>Füllung</span>`;
+  $('#t_footBox').classList.toggle('hidden', !pot.foot);
+  const setV = (id, v) => { const e = $(id); if (what !== e) e.value = v; };
+  setV('#t_H', +(R.H/10).toFixed(2)); setV('#t_D', +(2*R.rMax/10).toFixed(2));
+  if (what === 'drag') return renderPotPts();
+  if (what instanceof Element) { if (!what.closest('#t_pts')) renderPotPts(); return; }
+  Object.keys(POT_NUM).forEach(n => setV('#t_'+n, pot[n]));
+  $('#t_preset').value = pot.preset || ''; $('#t_basis').value = pot.basis; $('#t_clay').value = pot.clay || '';
+  $('#t_smooth').checked = pot.smooth; $('#t_foot').checked = pot.foot; $('#t_name').value = pot.name;
+  renderPotPts();
+}
+function renderPotPts(){
+  const n = pot.pts.length;
+  $('#t_pts').innerHTML = `<thead><tr><th>Punkt</th><th>Höhe (cm)</th><th>Außen-Ø (cm)</th><th></th></tr></thead><tbody>` + pot.pts.map((q, i) => `<tr><td class="pc">${i === n-1 ? 'Rand' : i === 0 ? 'Fuß' : i}</td>
+    <td><input type="number" step="0.1" min="0" data-pz="${i}" aria-label="Höhe Punkt ${i+1}" value="${+(q.z/10).toFixed(2)}" ${i === 0 ? 'disabled' : ''}></td>
+    <td><input type="number" step="0.1" min="0.2" data-pr="${i}" aria-label="Durchmesser Punkt ${i+1}" value="${+(q.r/5).toFixed(2)}"></td>
+    <td class="num">${i > 0 && i < n-1 ? `<button class="btn small" data-pd="${i}" title="Punkt löschen" aria-label="Punkt ${i+1} löschen">✕</button>` : ''}</td></tr>`).reverse().join('') + '</tbody>';
+}
+function movePotPt(i, z, r){
+  const P = pot.pts, n = P.length;
+  if (i === 0) z = 0; else z = Math.max(P[i-1].z+2, i < n-1 ? Math.min(P[i+1].z-2, z) : Math.min(1000, z));
+  P[i] = {z, r:Math.max(2, Math.min(500, r))};
+}
+function addPotPt(z){
+  const P = pot.pts, i = P.findIndex(q => q.z > z);
+  if (i < 1 || P.length >= 14 || z-P[i-1].z < 2 || P[i].z-z < 2) return;
+  P.splice(i, 0, {z:Math.round(z*2)/2, r:Math.round(potCurve(P, pot.smooth)(z)*2)/2}); savePot(); renderPot();
+}
+$('#t_preset').innerHTML = POT_PRESETS.map(q => `<option value="${q.id}">${q.name}</option>`).join('');
+$('#t_clay').innerHTML = POT_CLAYS.map(c => `<option value="${c.id}">${c.name} (ca. ${c.dry} + ${c.fire} %)</option>`).join('') + '<option value="">Eigene Werte</option>';
+$('#t_preset').addEventListener('change', e => { pot = potFromPreset(e.target.value, pot); savePot(); renderPot(); });
+$('#t_basis').addEventListener('change', e => { pot.basis = e.target.value; savePot(); renderPot(); });
+$('#t_clay').addEventListener('change', e => { const c = POT_CLAYS.find(x => x.id === e.target.value); pot.clay = e.target.value; if (c){ pot.dry = c.dry; pot.fire = c.fire; } savePot(); renderPot(); });
+$('#t_smooth').addEventListener('change', e => { pot.smooth = e.target.checked; savePot(); renderPot(); });
+$('#t_foot').addEventListener('change', e => { pot.foot = e.target.checked; savePot(); renderPot(); });
+$('#t_name').addEventListener('input', e => { pot.name = e.target.value; savePot(); });
+Object.keys(POT_NUM).forEach(n => {
+  const el = $('#t_'+n), [lo, hi] = POT_NUM[n];
+  el.addEventListener('input', () => {
+    const v = num(el.value); if (!(v >= lo && v <= hi)) return;
+    pot[n] = v; if (n === 'dry' || n === 'fire'){ pot.clay = ''; $('#t_clay').value = ''; }
+    savePot(); renderPot(el);
+  });
+  el.addEventListener('change', () => { el.value = pot[n]; });
+});
+// Höhe / Ø: ganze Form strecken
+$('#t_H').addEventListener('change', e => {
+  const v = num(e.target.value)*10, H = pot.pts[pot.pts.length-1].z;
+  if (v >= 10 && v <= 1000){ pot.pts.forEach(q => q.z *= v/H); savePot(); } renderPot();
+});
+$('#t_D').addEventListener('change', e => {
+  const v = num(e.target.value)*10, D = 2*potCalc(pot).rMax;
+  if (v >= 10 && v <= 1000){ pot.pts.forEach(q => q.r *= v/D); savePot(); } renderPot();
+});
+$('#t_pts').addEventListener('change', e => {
+  const d = e.target.dataset, v = num(e.target.value);
+  if (isFinite(v)){ if (d.pz) movePotPt(+d.pz, v*10, pot.pts[+d.pz].r); if (d.pr) movePotPt(+d.pr, pot.pts[+d.pr].z, v*5); savePot(); }
+  renderPot(e.target); e.target.value = d.pz ? +(pot.pts[+d.pz].z/10).toFixed(2) : +(pot.pts[+d.pr].r/5).toFixed(2);
+});
+$('#t_pts').addEventListener('click', e => { const b = e.target.closest('[data-pd]'); if (b){ pot.pts.splice(+b.dataset.pd, 1); savePot(); renderPot(); } });
+$('#t_add').addEventListener('click', () => {
+  let g = 0, z = 0; for (let i=1;i<pot.pts.length;i++){ const d = pot.pts[i].z-pot.pts[i-1].z; if (d > g){ g = d; z = pot.pts[i-1].z+d/2; } }
+  addPotPt(z);
+});
+{ // Ziehen in der Zeichnung
+  const box = $('#t_draw'), pos = e => { const b = box.querySelector('svg').getBoundingClientRect(); return [(e.clientX-b.left-potView.cx)/potView.k, (potView.y0-(e.clientY-b.top))/potView.k]; };
+  let off = [0, 0];
+  box.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.ph'); if (!h) return;
+    potDrag = +h.dataset.pi; const [r, z] = pos(e), q = pot.pts[potDrag]; off = [q.r-r, q.z-z];
+    box.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  box.addEventListener('pointermove', e => {
+    if (potDrag < 0) return; const [r, z] = pos(e);
+    movePotPt(potDrag, Math.round((z+off[1])*2)/2, Math.round((r+off[0])*2)/2); renderPot('drag');
+  });
+  const end = () => { if (potDrag < 0) return; potDrag = -1; savePot(); renderPot(); };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
+  box.addEventListener('dblclick', e => { if (!e.target.closest('.ph')) addPotPt(pos(e)[1]); });
+}
+$('#t_save').addEventListener('click', () => {
+  const p = JSON.parse(JSON.stringify(pot)), d = new Date(); p.name = (p.name || '').trim() || 'Meine Form';
+  p.saved = pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+'.'+d.getFullYear();
+  const i = pots.findIndex(x => x.name === p.name);
+  if (i >= 0){ if (!confirm('Eine Form mit diesem Namen existiert. Überschreiben?')) return; pots[i] = p; } else pots.unshift(p);
+  store('bp_pots', pots); renderPotLib(); $('#t_msg').innerHTML = msgHtml([['ok', `Gespeichert: „${p.name}“.`]]);
+});
+function renderPotLib(){
+  $('#t_lib').innerHTML = pots.length ? pots.map((p, i) => { if (!potOk(p)) return ''; const R = potCalc(p, 200);
+    return `<div class="lib-item"><div class="n"><b title="${esc(p.name)}">${esc(p.name)}</b><span>${fmtG(R.needG)} Ton · ${fmtMl(R.fill)} · ${cm(R.H*R.kf)} cm hoch gebrannt · ${esc(p.saved||'')}</span></div>
+      <button class="btn small" data-tl="${i}">Laden</button><button class="btn small" data-tr="${i}" title="Löschen" aria-label="Löschen">✕</button></div>`; }).join('') : '<div class="hint">Noch keine Formen gespeichert.</div>';
+}
+$('#t_lib').addEventListener('click', e => {
+  const l = e.target.closest('[data-tl]'), r = e.target.closest('[data-tr]');
+  if (l){ pot = JSON.parse(JSON.stringify(pots[+l.dataset.tl])); savePot(); $('#t_msg').innerHTML = ''; renderPot(); window.scrollTo({top:0, behavior:'smooth'}); }
+  if (r && confirm('Form „' + pots[+r.dataset.tr].name + '“ löschen?')){ pots.splice(+r.dataset.tr, 1); store('bp_pots', pots); renderPotLib(); }
+});
+renderPotLib();
 /* ================= Datensicherung ================= */
 const BACKUP_TYPE = 'brennplaner-sicherung', BACKUP_V = 1;
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -2246,11 +2574,21 @@ function cleanSearch(x){
   try { ['regeln', 'ki'].forEach(src => { if (src === 'regeln' || r.ki_segmente.length) buildProfile(aiPlan(r, src).plan, 20, settings.tau, settings.open); }); } catch(e){ return null; }
   return r;
 }
+function cleanPot(p){
+  if (!isObj(p) || !Array.isArray(p.pts)) return null;
+  const pts = p.pts.filter(isObj).map(q => ({z:num(q.z), r:num(q.r)})).filter(q => q.z >= 0 && q.z <= 1000 && q.r >= 1 && q.r <= 500).sort((a, b) => a.z - b.z);
+  if (pts.length < 2 || pts.length !== p.pts.length || pts[0].z !== 0 || pts.some((q, i) => i && q.z - pts[i-1].z < 0.1)) return null;
+  const out = potFromPreset(p.preset);
+  Object.keys(POT_NUM).forEach(k => { const v = num(p[k]), [lo, hi] = POT_NUM[k]; if (v >= lo && v <= hi) out[k] = v; });
+  Object.assign(out, {name:String(p.name || 'Form'), pts, basis:p.basis === 'gebrannt' ? 'gebrannt' : 'feucht', smooth:p.smooth !== false, foot:!!p.foot, clay:POT_CLAYS.some(c => c.id === p.clay) ? p.clay : ''});
+  if (p.saved) out.saved = String(p.saved);
+  return out;
+}
 
 function makeBackup(){
   return {type:BACKUP_TYPE, v:BACKUP_V, erstellt:new Date().toISOString(),
-    plaene:library, braende:firings, suchen:aiSaved,
-    aktuell:{editor, live, einstellungen:settings, pid:pidCfg, kegel:cst}};
+    plaene:library, braende:firings, suchen:aiSaved, formen:pots,
+    aktuell:{editor, live, einstellungen:settings, pid:pidCfg, kegel:cst, form:pot}};
 }
 function parseBackup(text){
   let d; try { d = JSON.parse(text); } catch(e){ throw new Error('Die Datei ist keine gültige JSON-Datei oder beschädigt.'); }
@@ -2258,18 +2596,19 @@ function parseBackup(text){
   if (!(num(d.v) <= BACKUP_V)) throw new Error('Die Sicherung stammt aus einer neueren Version des Brennplaners.');
   let bad = 0;
   const list = (a, fn) => (Array.isArray(a) ? a : []).map(x => { let r = null; try { r = fn(x); } catch(e){} if (!r) bad++; return r; }).filter(Boolean);
-  const out = {erstellt:d.erstellt, plaene:list(d.plaene, cleanPlan), braende:list(d.braende, cleanFiring), suchen:list(d.suchen, cleanSearch), aktuell:isObj(d.aktuell) ? d.aktuell : null};
+  const out = {erstellt:d.erstellt, plaene:list(d.plaene, cleanPlan), braende:list(d.braende, cleanFiring), suchen:list(d.suchen, cleanSearch), formen:list(d.formen, cleanPot), aktuell:isObj(d.aktuell) ? d.aktuell : null};
   out.bad = bad;
   return out;
 }
 
 const planKey = p => JSON.stringify([planStart(p), p.segments.map(s => [isMaxRate(s.rate) ? 'max' : num(s.rate), num(s.target, 0), num(s.hold, 0)])]);
 // Gleicher Name, anderer Inhalt: beide behalten
-function mergePlans(cur, add){
+const potKey = p => JSON.stringify([p.pts.map(q => [q.z, q.r]), p.basis, !!p.smooth, !!p.foot, Object.keys(POT_NUM).map(k => num(p[k]))]);
+function mergePlans(cur, add, planKeyOf = planKey){
   const out = cur.slice(); let n = 0;
   add.forEach(p => {
     const base = p.name.replace(/ \(Sicherung(?: \d+)?\)$/, '');
-    if (out.some(x => (x.name === p.name || String(x.name).replace(/ \(Sicherung(?: \d+)?\)$/, '') === base) && planKey(x) === planKey(p))) return;
+    if (out.some(x => (x.name === p.name || String(x.name).replace(/ \(Sicherung(?: \d+)?\)$/, '') === base) && planKeyOf(x) === planKeyOf(p))) return;
     if (out.some(x => x.name === p.name)){
       let i = 1, name; do { name = base + ' (Sicherung' + (i > 1 ? ' ' + i : '') + ')'; i++; } while (out.some(x => x.name === name));
       p = Object.assign({}, p, {name});
@@ -2325,6 +2664,7 @@ function currentFrom(a){
     ['temp', 'rate', 'hold'].forEach(k => { if (isFinite(num(a.kegel[k]))) o.cones[k] = num(a.kegel[k]); });
     const c = String(a.kegel.target == null ? '' : a.kegel.target); o.cones.target = c === '' || CONES[+c] ? c : '';
   }
+  o.pot = cleanPot(a.form);
   return o;
 }
 function closePreview(){ backupData = null; $('#b_preview').classList.add('hidden'); }
@@ -2336,7 +2676,7 @@ $('#b_save').addEventListener('click', () => {
   const d = new Date();
   downloadFile(`brennplaner_sicherung_${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}.json`, JSON.stringify(makeBackup(), null, 2), 'application/json');
   store('bp_backup_at', Date.now()); renderBackupInfo(); closePreview();
-  $('#b_msg').innerHTML = msgHtml([['ok', `Sicherung erstellt: ${count(library.length, 'Plan', 'Pläne')}, ${count(firings.length, 'Brand', 'Brände')}, ${count(aiSaved.length, 'Suche', 'Suchen')}. Die Datei liegt normalerweise im Ordner „Downloads“.`]]);
+  $('#b_msg').innerHTML = msgHtml([['ok', `Sicherung erstellt: ${count(library.length, 'Plan', 'Pläne')}, ${count(firings.length, 'Brand', 'Brände')}, ${count(aiSaved.length, 'Suche', 'Suchen')}, ${count(pots.length, 'Form', 'Formen')}. Die Datei liegt normalerweise im Ordner „Downloads“.`]]);
 });
 $('#b_file').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
@@ -2344,12 +2684,12 @@ $('#b_file').addEventListener('change', e => {
   f.text().then(t => {
     const b = parseBackup(t), when = new Date(b.erstellt).getTime();
     backupData = b;
-    const msgs = [['info', `Sicherung${isFinite(when) ? ' vom ' + fmtDate(when) : ''}: ${count(b.plaene.length, 'Plan', 'Pläne')}, ${count(b.braende.length, 'Brand', 'Brände')}, ${count(b.suchen.length, 'Suche', 'Suchen')}.`]];
+    const msgs = [['info', `Sicherung${isFinite(when) ? ' vom ' + fmtDate(when) : ''}: ${count(b.plaene.length, 'Plan', 'Pläne')}, ${count(b.braende.length, 'Brand', 'Brände')}, ${count(b.suchen.length, 'Suche', 'Suchen')}, ${count(b.formen.length, 'Form', 'Formen')}.`]];
     if (b.bad) msgs.push(['warn', `${count(b.bad, 'Eintrag ist', 'Einträge sind')} beschädigt und ${b.bad === 1 ? 'wird' : 'werden'} ausgelassen.`]);
     $('#b_info').innerHTML = msgHtml(msgs);
     $('#b_state').disabled = !b.aktuell;
     // In einem leeren Browser (neuer Rechner) alles übernehmen, sonst nur auf Wunsch
-    $('#b_state').checked = !!b.aktuell && !library.length && !firings.length && !aiSaved.length && !live.plan && !live.readings.length;
+    $('#b_state').checked = !!b.aktuell && !library.length && !firings.length && !aiSaved.length && !pots.length && !live.plan && !live.readings.length;
     $('#b_preview').classList.remove('hidden');
   }).catch(err => { $('#b_msg').innerHTML = msgHtml([['err', err.message]]); });
   e.target.value = '';
@@ -2363,22 +2703,24 @@ $('#b_go').addEventListener('click', () => {
     if ((!s || JSON.stringify(cleanReadings(s.readings)) !== JSON.stringify(cleanReadings(live.readings))) && !confirm('Der laufende Brand hat Messwerte, die nicht im Brandarchiv gespeichert sind. Trotzdem ersetzen?')) return;
   }
   try {
-    const P = mergePlans(library, b.plaene), F = mergeById(firings, b.braende), S = mergeById(aiSaved, b.suchen);
+    const P = mergePlans(library, b.plaene), F = mergeById(firings, b.braende), S = mergeById(aiSaved, b.suchen), G = mergePlans(pots.filter(potOk), b.formen, potKey);
     const cur = all ? currentFrom(b.aktuell) : {};
-    const entries = [['bp_library', P.out], ['bp_history', F.out], ['bp_ai_saved', S.out]];
+    const entries = [['bp_library', P.out], ['bp_history', F.out], ['bp_ai_saved', S.out], ['bp_pots', G.out]];
     if (cur.editor) entries.push(['bp_editor', cur.editor]);
     if (cur.live) entries.push(['bp_live', cur.live]);
+    if (cur.pot) entries.push(['bp_pot', cur.pot]);
     if (all) entries.push(['bp_settings', cur.settings], ['bp_pid', cur.pid], ['bp_cones', cur.cones]);
     storeAll(entries);
-    library = P.out; firings = F.out; aiSaved = S.out;
+    library = P.out; firings = F.out; aiSaved = S.out; pots = G.out;
+    if (cur.pot) pot = cur.pot;
     if (cur.editor) editor = cur.editor;
     if (cur.live){ live = cur.live; $('#r_msg').innerHTML = ''; $('#h_msg').innerHTML = ''; }
     if (all){ Object.assign(settings, cur.settings); Object.assign(pidCfg, cur.pid); Object.assign(cst, cur.cones); }
-    syncSettingsInputs(); formToInputs(); renderPlan(); renderLibrary(); renderHistory(); renderAiSaved();
+    syncSettingsInputs(); formToInputs(); renderPlan(); renderLibrary(); renderHistory(); renderAiSaved(); renderPotLib(); $('#t_msg').innerHTML = '';
     closePreview();
-    const akt = F.akt + S.akt, neu = P.neu + F.neu + S.neu;
-    const txt = neu || akt ? `Wiederhergestellt: ${count(P.neu, 'Plan', 'Pläne')}, ${count(F.neu, 'Brand', 'Brände')}, ${count(S.neu, 'Suche', 'Suchen')} neu${akt ? `, ${akt} aktualisiert` : ''}.` : 'Alle Pläne, Brände und Suchen aus der Sicherung sind schon vorhanden.';
-    $('#b_msg').innerHTML = msgHtml([['ok', txt + (all ? ' Aktueller Plan, laufender Brand und Einstellungen wurden übernommen.' : '')]]);
+    const akt = F.akt + S.akt, neu = P.neu + F.neu + S.neu + G.neu;
+    const txt = neu || akt ? `Wiederhergestellt: ${count(P.neu, 'Plan', 'Pläne')}, ${count(F.neu, 'Brand', 'Brände')}, ${count(S.neu, 'Suche', 'Suchen')}, ${count(G.neu, 'Form', 'Formen')} neu${akt ? `, ${akt} aktualisiert` : ''}.` : 'Alle Einträge aus der Sicherung sind schon vorhanden.';
+    $('#b_msg').innerHTML = msgHtml([['ok', txt + (all ? ' Aktueller Plan, laufender Brand, Form und Einstellungen wurden übernommen.' : '')]]);
   } catch(err){ $('#b_msg').innerHTML = msgHtml([['err', err.message]]); }
 });
 
@@ -2387,7 +2729,7 @@ function showTab(name){
   $$('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab===name));
   $$('.tab').forEach(t => t.classList.toggle('active', t.id==='tab-'+name));
   store('bp_tab', name);
-  if (name==='live') renderLive(); else if (name==='cones') renderCones(); else if (name==='ai') renderAi(); else renderPlanResults();
+  if (name==='live') renderLive(); else if (name==='cones') renderCones(); else if (name==='ai') renderAi(); else if (name==='pot') renderPot(); else renderPlanResults();
 }
 $$('nav button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 
@@ -2399,7 +2741,7 @@ renderLibrary();
 renderBackupInfo();
 showTab(load('bp_tab','plan'));
 setInterval(() => { if ($('#tab-live').classList.contains('active')) renderLive(); }, 15000);
-let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ($('#tab-live').classList.contains('active')) renderLive(); else if ($('#tab-cones').classList.contains('active')) renderCones(); else if ($('#tab-ai').classList.contains('active')) renderAi(); else renderPlanResults(); }, 150); });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if ($('#tab-live').classList.contains('active')) renderLive(); else if ($('#tab-cones').classList.contains('active')) renderCones(); else if ($('#tab-ai').classList.contains('active')) renderAi(); else if ($('#tab-pot').classList.contains('active')) renderPot(); else renderPlanResults(); }, 150); });
 </script>
 </body>
 </html>
